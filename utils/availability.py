@@ -283,6 +283,7 @@ def create_appointment_atomic(customer_id, service_id, date_str, start_time, pri
         appointment_id = cur.lastrowid
 
         db.execute("COMMIT")
+        _calendar_notify(appointment_id)
         return appointment_id
     except SlotUnavailableError:
         raise
@@ -322,6 +323,7 @@ def admin_update_appointment_atomic(appointment_id, service_id, service_name, pr
             (service_id, service_name, price, date_str, start_time, end_time, appointment_id),
         )
         db.execute("COMMIT")
+        _calendar_notify(appointment_id)
     except SlotUnavailableError:
         raise
     except Exception:
@@ -372,8 +374,18 @@ def reschedule_appointment_atomic(appointment_id, date_str, start_time, duration
             (date_str, start_time, end_time, appointment_id),
         )
         db.execute("COMMIT")
+        _calendar_notify(appointment_id)
     except SlotUnavailableError:
         raise
     except Exception:
         db.execute("ROLLBACK")
         raise
+
+
+def _calendar_notify(appointment_id):
+    """Instant Google Calendar invitation to the owner (no-op unless Gmail is configured)."""
+    from utils.calendar_mail import notify_appointment
+    try:
+        notify_appointment(appointment_id)
+    except Exception:
+        pass

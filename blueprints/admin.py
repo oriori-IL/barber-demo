@@ -389,6 +389,8 @@ def appointment_status(appointment_id, action):
         abort(400)
     execute("UPDATE appointments SET status = ?, updated_at = datetime('now') WHERE id = ?",
             (mapping[action], appointment_id))
+    if action in ("cancel", "no-show", "restore"):
+        avail._calendar_notify(appointment_id)
     flash("סטטוס התור עודכן", "success")
     return redirect(request.referrer or url_for("admin.appointments_list"))
 
@@ -783,7 +785,22 @@ def settings():
                        _external=True)
     from urllib.parse import quote
     gcal_add_url = "https://calendar.google.com/calendar/r?cid=" + quote(feed_url.replace("https://", "webcal://").replace("http://", "webcal://"), safe="")
-    return render_template("admin/settings.html", biz=biz, feed_url=feed_url, gcal_add_url=gcal_add_url)
+    from utils import calendar_mail
+    return render_template("admin/settings.html", biz=biz, feed_url=feed_url, gcal_add_url=gcal_add_url,
+                           mail_ok=calendar_mail.is_configured(), mail_to=calendar_mail.notify_address())
+
+
+@bp.route("/settings/test-invite", methods=["POST"])
+@admin_required
+def settings_test_invite():
+    from utils import calendar_mail
+    biz = get_db().execute("SELECT * FROM business_settings WHERE id = 1").fetchone()
+    try:
+        calendar_mail.send_test_invite(biz["business_name"], biz["address"])
+        flash(f"נשלח אירוע בדיקה ל-{calendar_mail.notify_address()}. בעוד כמה שניות הוא אמור להופיע ביומן Google.", "success")
+    except Exception as e:
+        flash(f"השליחה נכשלה: {e}", "error")
+    return redirect(url_for("admin.settings") + "#gcal")
 
 
 @bp.route("/settings/password", methods=["POST"])

@@ -279,3 +279,6 @@ input, select, textarea, button { font-family: var(--font); }
 .stat-card .value { background: linear-gradient(100deg, #fff, #9cc6ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .stat-card { transition: border-color .2s, transform .2s; }
 .stat-card:hover { border-color: rgba(47,123,255,.45); transform: translateY(-2px); }
+.sync-box { border: 1px solid var(--a-border); border-radius: 14px; padding: 16px; background: rgba(47,123,255,.05); }
+.sync-box.on { border-color: rgba(76,175,125,.45); background: rgba(76,175,125,.06); }
+.sync-box code { background: rgba(255,255,255,.06); padding: 1px 6px; border-radius: 5px; }

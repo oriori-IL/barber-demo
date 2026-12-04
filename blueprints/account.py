@@ -53,6 +53,7 @@ def cancel(appointment_id):
         abort(404)
     if appt["status"] == "confirmed":
         execute("UPDATE appointments SET status = 'cancelled', updated_at = datetime('now') WHERE id = ?", (appointment_id,))
+        avail._calendar_notify(appointment_id)
         flash("התור בוטל בהצלחה", "success")
     return redirect(url_for("account.appointments"))
 

@@ -32,7 +32,26 @@
 
 <div class="a-card" style="max-width:680px;" id="gcal">
   <h2>📅 סנכרון התורים ליומן Google</h2>
-  <p class="a-hint" style="font-size:14px; line-height:1.6;">כל תור שנקבע באתר יופיע אוטומטית ביומן שלך (גם ביטולים מתעדכנים). מחברים פעם אחת וזהו.</p>
+  <div class="sync-box {{ 'on' if mail_ok }}">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+      <strong>⚡ סנכרון מיידי (זימון ל-Gmail)</strong>
+      {% if mail_ok %}<span class="a-badge a-badge-confirmed">פעיל · {{ mail_to }}</span>{% else %}<span class="a-badge a-badge-cancelled">לא מוגדר</span>{% endif %}
+    </div>
+    <p class="a-hint" style="font-size:14px; line-height:1.6; margin:8px 0;">כל תור חדש נשלח אליך כזימון ונכנס ליומן Google תוך שניות. שינוי מועד מעדכן את האירוע, וביטול מוחק אותו.</p>
+    {% if mail_ok %}
+    <form method="post" action="{{ url_for('admin.settings_test_invite') }}"><button type="submit" class="a-btn">שליחת אירוע בדיקה</button></form>
+    {% else %}
+    <details><summary style="cursor:pointer; font-weight:700;">איך מפעילים? (פעם אחת, 3 דקות)</summary>
+      <ol style="line-height:1.9; padding-inline-start:20px;">
+        <li>בחשבון Google: אבטחה ← אימות דו-שלבי (להפעיל אם כבוי).</li>
+        <li>נכנסים ל-<a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener" style="color:var(--a-accent-strong);">סיסמאות לאפליקציות</a> ויוצרים סיסמה בשם "מספרה".</li>
+        <li>בשרת האתר מגדירים: <code dir="ltr">GMAIL_ADDRESS</code> = כתובת ה-Gmail, ו-<code dir="ltr">GMAIL_APP_PASSWORD</code> = הסיסמה שקיבלתם.</li>
+        <li>חוזרים לכאן ולוחצים "שליחת אירוע בדיקה".</li>
+      </ol>
+    </details>
+    {% endif %}
+  </div>
+  <p style="margin:18px 0 6px; font-weight:700;">אפשרות נוספת: קישור יומן (בלי הגדרות, מתעדכן כל כמה שעות)</p>
   <ol style="line-height:1.9; padding-inline-start:20px; margin:10px 0 16px;">
     <li>לוחצים על <b>"הוספה ליומן Google"</b> ומאשרים, <b>או</b></li>
     <li>ביומן Google במחשב: "יומנים אחרים" ← ➕ ← "מכתובת URL" ← מדביקים את הקישור למטה.</li>
