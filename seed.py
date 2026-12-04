@@ -9,12 +9,11 @@ Seeds the database with sane starter data so the app is usable immediately:
 Safe to re-run: it only inserts rows that don't already exist.
 """
 import sys
-import sqlite3
 import os
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from db import init_db, DB_PATH  # noqa: E402
+from db import init_db, connect  # noqa: E402
 from utils.security import hash_password  # noqa: E402
 
 ADMIN_USERNAME = "admin"
@@ -23,9 +22,8 @@ ADMIN_PASSWORD = "barber2026"  # CHANGE THIS after first login (Settings > Admin
 
 def seed():
     init_db()
-    conn = sqlite3.connect(DB_PATH)
-    conn.execute("PRAGMA foreign_keys = ON")
-    cur = conn.cursor()
+    conn = connect()
+    cur = conn
 
     if not cur.execute("SELECT 1 FROM admin_users WHERE username = ?", (ADMIN_USERNAME,)).fetchone():
         cur.execute(

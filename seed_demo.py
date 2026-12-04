@@ -10,13 +10,12 @@ Usage:  python seed_demo.py          (wipes the demo DB and rebuilds it)
 """
 import os
 import random
-import sqlite3
 import sys
 from datetime import datetime, timedelta
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from db import init_db, DB_PATH  # noqa: E402
+from db import connect, reset_db  # noqa: E402
 import seed  # noqa: E402
 
 random.seed(2026)
@@ -84,14 +83,11 @@ def m2t(m):
 
 
 def build():
-    if os.path.exists(DB_PATH):
-        os.remove(DB_PATH)
-    init_db()
+    reset_db()
     seed.seed()  # admin user, hours, breaks, base settings row, 3 starter services
 
-    conn = sqlite3.connect(DB_PATH)
-    conn.execute("PRAGMA foreign_keys = ON")
-    cur = conn.cursor()
+    conn = connect()
+    cur = conn
 
     sets = ", ".join(f"{k} = ?" for k in BUSINESS)
     cur.execute(f"UPDATE business_settings SET {sets} WHERE id = 1", tuple(BUSINESS.values()))
@@ -100,11 +96,11 @@ def build():
     cur.execute("DELETE FROM services")
     service_rows = []
     for i, (name, desc, price, dur) in enumerate(SERVICES, start=1):
-        cur.execute(
+        new_id = cur.execute(
             "INSERT INTO services (name, description, price, duration_minutes, sort_order, active) VALUES (?,?,?,?,?,1)",
             (name, desc, price, dur, i),
-        )
-        service_rows.append((cur.lastrowid, name, price, dur))
+        ).lastrowid
+        service_rows.append((new_id, name, price, dur))
 
     for i, (pid, cap) in enumerate(GALLERY, start=1):
         cur.execute("INSERT INTO gallery_images (image_path, caption, sort_order, active) VALUES (?,?,?,1)",
@@ -114,11 +110,11 @@ def build():
     customers = []
     for _ in range(46):
         name = f"{random.choice(FIRST)} {random.choice(LAST)}"
-        cur.execute("INSERT INTO customers (full_name, phone, is_guest) VALUES (?,?,?)",
-                    (name, fake_phone(used), random.choice([0, 1])))
-        customers.append(cur.lastrowid)
+        customers.append(cur.execute("INSERT INTO customers (full_name, phone, is_guest) VALUES (?,?,?)",
+                                     (name, fake_phone(used), random.choice([0, 1]))).lastrowid)
 
-    hours = {r[0]: r for r in cur.execute("SELECT weekday, is_open, open_time, close_time FROM working_hours")}
+    hours = {r["weekday"]: (r["weekday"], r["is_open"], r["open_time"], r["close_time"])
+             for r in cur.execute("SELECT weekday, is_open, open_time, close_time FROM working_hours").fetchall()}
     weights = [30, 26, 14, 8, 6, 2]  # how popular each service is
     now = datetime.now()
     today = now.date()
@@ -164,10 +160,27 @@ def build():
                     (random.choice(customers), service_rows[0][0], day))
 
     conn.commit()
-    n = cur.execute("SELECT COUNT(*) FROM appointments").fetchone()[0]
+    n = cur.execute("SELECT COUNT(*) AS n FROM appointments").fetchone()["n"]
     conn.close()
     print(f"[demo] demo ready: {len(customers)} customers, {n} appointments")
 
 
+def needs_refresh():
+    """True when the demo DB is empty or its sample bookings have run out
+    (the newest one is less than 3 days ahead) - used by `--auto` on startup."""
+    from db import init_db
+    init_db()
+    conn = connect()
+    try:
+        row = conn.execute("SELECT MAX(date) AS d FROM appointments").fetchone()
+    finally:
+        conn.close()
+    newest = row["d"] if row else None
+    return not newest or newest < (datetime.now().date() + timedelta(days=3)).isoformat()
+
+
 if __name__ == "__main__":
-    build()
+    if "--auto" in sys.argv and not needs_refresh():
+        print("[demo] data is fresh - keeping it")
+    else:
+        build()

@@ -1,6 +1,6 @@
 # One-click deploy on Render (free plan): render.com → New → Blueprint → this repo.
-# The demo database is rebuilt with fresh sample data every time the service starts,
-# so visitors' test bookings never pile up.
+# Database: Supabase Postgres via DATABASE_URL (set it in Render when asked).
+# Sample data is (re)built only when the DB is empty or the sample bookings have run out.
 services:
   - type: web
     name: barber-demo
@@ -8,11 +8,17 @@ services:
     plan: free
     region: frankfurt
     buildCommand: pip install -r requirements.txt
-    startCommand: python seed_demo.py && gunicorn -w 2 -b 0.0.0.0:$PORT app:app
+    startCommand: python seed_demo.py --auto && gunicorn -w 2 -b 0.0.0.0:$PORT app:app
     healthCheckPath: /
     envVars:
       - key: PYTHON_VERSION
         value: "3.12.7"
+      - key: DATABASE_URL       # Supabase > Connect > Session pooler URI (port 5432)
+        sync: false
+      - key: GMAIL_ADDRESS      # optional: instant Google Calendar invitations
+        sync: false
+      - key: GMAIL_APP_PASSWORD
+        sync: false
       - key: SECRET_KEY
         generateValue: true
       - key: DEMO_MODE
