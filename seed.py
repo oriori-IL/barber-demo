@@ -17,7 +17,7 @@ from db import init_db, connect  # noqa: E402
 from utils.security import hash_password  # noqa: E402
 
 ADMIN_USERNAME = "admin"
-ADMIN_PASSWORD = "barber2026"  # CHANGE THIS after first login (Settings > Admin Password)
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "barber2026")  # set ADMIN_PASSWORD on the server; change after first login
 
 
 def seed():

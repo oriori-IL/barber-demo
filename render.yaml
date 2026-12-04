@@ -15,6 +15,8 @@ services:
         value: "3.12.7"
       - key: DATABASE_URL       # Supabase > Connect > Session pooler URI (port 5432)
         sync: false
+      - key: ADMIN_PASSWORD     # password for /admin (default barber2026 is public in this repo)
+        sync: false
       - key: GMAIL_ADDRESS      # optional: instant Google Calendar invitations
         sync: false
       - key: GMAIL_APP_PASSWORD
