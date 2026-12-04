@@ -30,6 +30,31 @@
   </form>
 </div>
 
+<div class="a-card" style="max-width:680px;" id="gcal">
+  <h2>📅 סנכרון התורים ליומן Google</h2>
+  <p class="a-hint" style="font-size:14px; line-height:1.6;">כל תור שנקבע באתר יופיע אוטומטית ביומן שלך (גם ביטולים מתעדכנים). מחברים פעם אחת וזהו.</p>
+  <ol style="line-height:1.9; padding-inline-start:20px; margin:10px 0 16px;">
+    <li>לוחצים על <b>"הוספה ליומן Google"</b> ומאשרים, <b>או</b></li>
+    <li>ביומן Google במחשב: "יומנים אחרים" ← ➕ ← "מכתובת URL" ← מדביקים את הקישור למטה.</li>
+  </ol>
+  <div class="a-field">
+    <label>הקישור הפרטי ליומן שלך (לא לשתף)</label>
+    <div style="display:flex; gap:8px;">
+      <input type="text" id="feedUrl" value="{{ feed_url }}" readonly dir="ltr" style="flex:1;">
+      <button type="button" class="a-btn" id="copyFeed">העתקה</button>
+    </div>
+  </div>
+  <a class="a-btn a-btn-primary" href="{{ gcal_add_url }}" target="_blank" rel="noopener" style="width:100%; justify-content:center;">הוספה ליומן Google</a>
+  <div class="a-hint" style="margin-top:10px;">Google מרענן יומנים מקושרים בעצמו, בדרך כלל כל כמה שעות. עובד גם עם יומן אייפון ו-Outlook.</div>
+</div>
+<script>
+  document.getElementById('copyFeed')?.addEventListener('click', function () {
+    var i = document.getElementById('feedUrl'); i.select();
+    (navigator.clipboard ? navigator.clipboard.writeText(i.value) : Promise.reject()).then(
+      () => { this.textContent = 'הועתק ✓'; }, () => { document.execCommand('copy'); this.textContent = 'הועתק ✓'; });
+  });
+</script>
+
 <div class="a-card" style="max-width:680px;">
   <h2>שינוי סיסמת מנהל</h2>
   <form method="post" action="{{ url_for('admin.change_password') }}">

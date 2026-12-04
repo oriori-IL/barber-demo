@@ -75,6 +75,6 @@
   </div>
 </div>
 
-<script>window.IS_LOGGED_IN = {{ 'true' if is_logged_in_customer else 'false' }};</script>
+<script>window.IS_LOGGED_IN = {{ 'true' if is_logged_in_customer else 'false' }}; window.MAX_BOOKING_DAYS = {{ max_booking_days }};</script>
 <script src="{{ url_for('static', filename='js/booking.js') }}"></script>
 {% endblock %}

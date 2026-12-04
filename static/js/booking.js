@@ -132,8 +132,9 @@
     strip.innerHTML = "";
     const today = new Date();
     const days = [];
-    // Matches MAX_BOOKING_DAYS_AHEAD in utils/availability.py (today + 7 more days).
-    for (let i = 0; i < 8; i++) {
+    // Matches MAX_BOOKING_DAYS_AHEAD in utils/availability.py (passed in by the template).
+    const maxDays = window.MAX_BOOKING_DAYS || 14;
+    for (let i = 0; i <= maxDays; i++) {
       const d = new Date(today);
       d.setDate(d.getDate() + i);
       days.push(d);

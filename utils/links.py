@@ -99,3 +99,44 @@ def google_calendar_link(*, title, description, location, date_str, start_time, 
     }
     query = "&".join(f"{k}={quote(v)}" for k, v in params.items())
     return f"https://calendar.google.com/calendar/render?{query}"
+
+
+def calendar_feed_token(secret_key):
+    """Secret, stable token for the owner's calendar-subscription URL (derived from SECRET_KEY,
+    so changing SECRET_KEY revokes the old link)."""
+    import hashlib
+    import hmac
+    return hmac.new(secret_key.encode(), b"calendar-feed", hashlib.sha256).hexdigest()[:32]
+
+
+def build_ics_feed(*, calendar_name, events):
+    """A multi-event iCalendar feed that Google/Apple/Outlook calendars can subscribe to.
+    events: dicts with uid, title, description, location, date_str, start_time, end_time, cancelled."""
+    fmt = "%Y%m%dT%H%M%S"
+    now = datetime.utcnow().strftime(fmt) + "Z"
+
+    def esc(s):
+        return (s or "").replace("\\", "\\\\").replace(",", "\\,").replace(";", "\\;").replace("\n", "\\n")
+
+    lines = [
+        "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Barbershop Booking//HE", "CALSCALE:GREGORIAN",
+        "METHOD:PUBLISH", f"X-WR-CALNAME:{esc(calendar_name)}", "X-WR-TIMEZONE:Asia/Jerusalem",
+        "REFRESH-INTERVAL;VALUE=DURATION:PT15M", "X-PUBLISHED-TTL:PT15M",
+    ]
+    for e in events:
+        start_dt = datetime.strptime(f"{e['date_str']} {e['start_time']}", "%Y-%m-%d %H:%M")
+        end_dt = datetime.strptime(f"{e['date_str']} {e['end_time']}", "%Y-%m-%d %H:%M")
+        lines += [
+            "BEGIN:VEVENT",
+            f"UID:{e['uid']}@barbershop-booking",
+            f"DTSTAMP:{now}",
+            f"DTSTART;TZID=Asia/Jerusalem:{start_dt.strftime(fmt)}",
+            f"DTEND;TZID=Asia/Jerusalem:{end_dt.strftime(fmt)}",
+            f"SUMMARY:{esc(e['title'])}",
+            f"DESCRIPTION:{esc(e['description'])}",
+            f"LOCATION:{esc(e['location'])}",
+            f"STATUS:{'CANCELLED' if e.get('cancelled') else 'CONFIRMED'}",
+            "END:VEVENT",
+        ]
+    lines.append("END:VCALENDAR")
+    return "\r\n".join(lines) + "\r\n"

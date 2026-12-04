@@ -12,6 +12,10 @@ GATED_BLUEPRINTS = {"booking", "account"}
 
 def create_app():
     app = Flask(__name__, instance_relative_config=True)
+    # Behind a hosting proxy (Render etc.) trust X-Forwarded-Proto/Host so external
+    # links (like the calendar-subscription URL) come out as https://real-domain.
+    from werkzeug.middleware.proxy_fix import ProxyFix
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
     app.config.from_object(Config)
 
     db_module.init_app(app)
@@ -67,6 +71,7 @@ def create_app():
             "is_logged_in_admin": bool(current_admin_id()),
             "weekday_names_he": WEEKDAY_NAMES_HE,
             "demo_mode": app.config.get("DEMO_MODE", False),
+            "max_booking_days": __import__("utils.availability", fromlist=["x"]).MAX_BOOKING_DAYS_AHEAD,
         }
 
     @app.errorhandler(404)

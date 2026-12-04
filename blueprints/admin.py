@@ -778,7 +778,12 @@ def settings():
         return redirect(url_for("admin.settings"))
 
     biz = db.execute("SELECT * FROM business_settings WHERE id = 1").fetchone()
-    return render_template("admin/settings.html", biz=biz)
+    from utils.links import calendar_feed_token
+    feed_url = url_for("admin_auth.calendar_feed", token=calendar_feed_token(current_app.config["SECRET_KEY"]),
+                       _external=True)
+    from urllib.parse import quote
+    gcal_add_url = "https://calendar.google.com/calendar/r?cid=" + quote(feed_url.replace("https://", "webcal://").replace("http://", "webcal://"), safe="")
+    return render_template("admin/settings.html", biz=biz, feed_url=feed_url, gcal_add_url=gcal_add_url)
 
 
 @bp.route("/settings/password", methods=["POST"])

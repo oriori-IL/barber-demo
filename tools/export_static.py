@@ -183,6 +183,9 @@ def main():
         html = html.replace(' target="_blank"', "") if admin else html
         inject = ('<script src="static/js/demo-data.js"></script><script src="static/js/demo-mock.js"></script>'
                   '<script src="static/js/demo-shell.js"></script>')
+        # calendar-subscription card: show a sample link instead of the local one
+        html = re.sub(r'value="http://localhost/admin/calendar-feed/[^"]+"', 'value="https://your-barbershop.co.il/admin/calendar-feed/a1b2c3d4.ics"', html)
+        html = re.sub(r'href="https://calendar\.google\.com/calendar/r\?cid=[^"]*"', 'href="#demo"', html)
         html = html.replace("</head>", inject + "\n</head>", 1)
         return html
 

@@ -32,7 +32,7 @@ WEEKDAY_NAMES_HE = ["ראשון", "שני", "שלישי", "רביעי", "חמי�
 # from today - keeps the schedule from filling up too far in advance. This
 # only applies to the customer-facing booking flow, not the admin's own
 # manual appointment creation/edit, which is intentionally unrestricted.
-MAX_BOOKING_DAYS_AHEAD = 7
+MAX_BOOKING_DAYS_AHEAD = 14  # how far ahead customers can book (today + 14 days)
 
 
 def is_date_within_booking_window(date_str, today=None):
