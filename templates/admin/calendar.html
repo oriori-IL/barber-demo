@@ -1,0 +1,39 @@
+{% extends "admin/base.html" %}
+{% block title %}יומן — ניהול{% endblock %}
+{% block content %}
+<div class="admin-header">
+  <div>
+    <h1>יומן</h1>
+    <p>לחיצה על תור מציגה פרטים. ניתן לגרור תור בתצוגת חודש כדי לשנות תאריך.</p>
+  </div>
+</div>
+
+<div class="cal-toolbar">
+  <div class="cal-nav">
+    <button class="a-btn a-btn-sm" id="calPrev">◀</button>
+    <button class="a-btn a-btn-sm" id="calToday">היום</button>
+    <button class="a-btn a-btn-sm" id="calNext">▶</button>
+    <span class="cal-title" id="calTitle"></span>
+  </div>
+  <div class="cal-views">
+    <button data-view="month" class="active">חודש</button>
+    <button data-view="week">שבוע</button>
+    <button data-view="day">יום</button>
+  </div>
+</div>
+
+<div id="calRoot"></div>
+
+<div id="apptModal" class="a-modal-backdrop" style="display:none;">
+  <div class="a-modal">
+    <div class="a-modal-head">
+      <h3>פרטי תור</h3>
+      <button class="a-modal-close" id="modalClose">✕</button>
+    </div>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<script>window.WEEKDAY_NAMES_HE = {{ weekday_names_he | tojson }};</script>
+<script src="{{ url_for('static', filename='js/admin-calendar.js') }}"></script>
+{% endblock %}

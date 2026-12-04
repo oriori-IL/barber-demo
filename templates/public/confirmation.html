@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}התור אושר! — {{ biz.business_name }}{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="confirm-hero">
+    <div class="confirm-check">✓</div>
+    <h1>נקבעת! 🎉</h1>
+    <p>שלחנו לך את פרטי התור. נשמח לראות אותך.</p>
+  </div>
+
+  <div class="confirm-ticket">
+    <h2>{{ appt.service_name }}</h2>
+    <div class="row"><span class="muted">תאריך</span><b>{{ date_he }}</b></div>
+    <div class="row"><span class="muted">שעה</span><b><span class="ltr-num">{{ appt.start_time }} – {{ appt.end_time }}</span></b></div>
+    <div class="row"><span class="muted">מחיר</span><b>₪{{ appt.price|int }}</b></div>
+    <div class="row"><span class="muted">כתובת</span><b>{{ biz.address }}</b></div>
+    <div class="row"><span class="muted">שם</span><b>{{ appt.customer_name }}</b></div>
+  </div>
+
+  <div class="confirm-actions">
+    <a href="{{ gcal_link }}" target="_blank" rel="noopener" class="btn btn-secondary btn-block">📅 הוספה ליומן Google</a>
+    {% if is_logged_in_customer %}
+    <a href="{{ url_for('account.appointments') }}" class="btn btn-primary btn-block">התורים שלי</a>
+    {% else %}
+    <a href="{{ url_for('public.home') }}" class="btn btn-primary btn-block">חזרה לדף הבית</a>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

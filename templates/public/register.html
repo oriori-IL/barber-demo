@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}הרשמה — {{ biz.business_name }}{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="auth-card">
+    <h1>יצירת חשבון</h1>
+    <p>צור/י חשבון כדי לעקוב אחרי התורים שלך בקלות.</p>
+    <form method="post">
+      <div class="field {{ 'field-error' if errors.full_name }}">
+        <label>שם מלא</label>
+        <input type="text" name="full_name" value="{{ form.full_name }}" required>
+        {% if errors.full_name %}<div class="error-text">{{ errors.full_name }}</div>{% endif %}
+      </div>
+      <div class="field {{ 'field-error' if errors.phone }}">
+        <label>מספר טלפון</label>
+        <input type="tel" name="phone" value="{{ form.phone }}" placeholder="050-0000000" required>
+        {% if errors.phone %}<div class="error-text">{{ errors.phone }}</div>{% endif %}
+      </div>
+      <div class="field">
+        <label>אימייל (לא חובה)</label>
+        <input type="email" name="email" value="{{ form.email }}">
+      </div>
+      <div class="field {{ 'field-error' if errors.password }}">
+        <label>סיסמה</label>
+        <input type="password" name="password" required>
+        {% if errors.password %}<div class="error-text">{{ errors.password }}</div>{% endif %}
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">יצירת חשבון</button>
+    </form>
+    <div class="auth-switch">כבר יש לך חשבון? <a href="{{ url_for('auth.login') }}">התחברות</a></div>
+  </div>
+</div>
+{% endblock %}

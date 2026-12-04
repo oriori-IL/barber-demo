@@ -1,0 +1,41 @@
+{% extends "admin/base.html" %}
+{% block title %}הגדרות — ניהול{% endblock %}
+{% block content %}
+<div class="admin-header"><div><h1>הגדרות העסק</h1><p>כל הפרטים כאן מוצגים ישירות באתר - אין צורך לגעת בקוד.</p></div></div>
+
+<div class="a-card" style="max-width:680px;">
+  <h2>פרטי המספרה</h2>
+  <form method="post" enctype="multipart/form-data">
+    <div class="a-field">
+      <label>שם העסק</label>
+      <input type="text" name="business_name" value="{{ biz.business_name }}" required>
+    </div>
+    <div class="a-field">
+      <label>סלוגן</label>
+      <input type="text" name="tagline" value="{{ biz.tagline }}">
+    </div>
+    <div class="a-field"><label>לוגו</label><input type="file" name="logo" accept="image/*">{% if biz.logo_path %}<div class="a-hint">קובץ נוכחי מוגדר</div>{% endif %}</div>
+    <div class="a-field"><label>תמונת רקע לדף הבית (Hero)</label><input type="file" name="hero_image" accept="image/*">{% if biz.hero_image_path %}<div class="a-hint">קובץ נוכחי מוגדר</div>{% endif %}</div>
+
+    <div class="a-field"><label>כתובת</label><input type="text" name="address" value="{{ biz.address }}" required></div>
+    <div class="a-field-row">
+      <div class="a-field"><label>טלפון</label><input type="text" name="phone" value="{{ biz.phone }}"></div>
+      <div class="a-field"><label>מספר וואטסאפ (בפורמט בינלאומי, למשל 972501234567)</label><input type="text" name="whatsapp_number" value="{{ biz.whatsapp_number }}"></div>
+    </div>
+    <div class="a-field"><label>קישור לאינסטגרם</label><input type="url" name="instagram_url" value="{{ biz.instagram_url }}"></div>
+
+    <div class="a-field"><label>זמן חסימה מינימלי לפני תור (דקות)</label><input type="number" name="booking_buffer_minutes" value="{{ biz.booking_buffer_minutes }}"></div>
+
+    <button type="submit" class="a-btn a-btn-primary" style="width:100%;">שמירת הגדרות</button>
+  </form>
+</div>
+
+<div class="a-card" style="max-width:680px;">
+  <h2>שינוי סיסמת מנהל</h2>
+  <form method="post" action="{{ url_for('admin.change_password') }}">
+    <div class="a-field"><label>סיסמה נוכחית</label><input type="password" name="current_password" required></div>
+    <div class="a-field"><label>סיסמה חדשה</label><input type="password" name="new_password" required></div>
+    <button type="submit" class="a-btn">עדכון סיסמה</button>
+  </form>
+</div>
+{% endblock %}

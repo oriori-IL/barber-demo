@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}ניהול — {{ biz.business_name }}{% endblock %}</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2220%22 fill=%22%2305070c%22/><text x=%2250%22 y=%2266%22 font-size=%2255%22 text-anchor=%22middle%22 fill=%22%232f7bff%22 font-family=%22sans-serif%22>A</text></svg>">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+  {% block extra_head %}{% endblock %}
+</head>
+<body class="admin-body">
+<div class="admin-shell">
+  <aside class="admin-sidebar" id="adminSidebar">
+    <div class="admin-brand"><span class="mark">A</span><span>ניהול · {{ biz.business_name }}</span></div>
+    <nav class="admin-nav">
+      <a href="{{ url_for('admin.dashboard') }}" class="{{ 'active' if request.endpoint == 'admin.dashboard' }}"><span class="icon">🏠</span>דשבורד</a>
+      <a href="{{ url_for('admin.calendar_view') }}" class="{{ 'active' if request.endpoint == 'admin.calendar_view' }}"><span class="icon">🗓️</span>יומן</a>
+      <a href="{{ url_for('admin.income_report') }}" class="{{ 'active' if request.endpoint == 'admin.income_report' }}"><span class="icon">💰</span>הכנסות</a>
+      <a href="{{ url_for('admin.appointments_list') }}" class="{{ 'active' if request.endpoint and request.endpoint.startswith('admin.appointment') }}"><span class="icon">📋</span>תורים</a>
+      <a href="{{ url_for('admin.waitlist_list') }}" class="{{ 'active' if request.endpoint == 'admin.waitlist_list' }}"><span class="icon">⏳</span>רשימת המתנה</a>
+      <a href="{{ url_for('admin.customers_list') }}" class="{{ 'active' if request.endpoint and request.endpoint.startswith('admin.customer') }}"><span class="icon">👥</span>לקוחות</a>
+      <a href="{{ url_for('admin.services_list') }}" class="{{ 'active' if request.endpoint and request.endpoint.startswith('admin.service') }}"><span class="icon">✂️</span>שירותים</a>
+      <a href="{{ url_for('admin.gallery_list') }}" class="{{ 'active' if request.endpoint and request.endpoint.startswith('admin.gallery') }}"><span class="icon">🖼️</span>גלריה</a>
+      <a href="{{ url_for('admin.working_hours') }}" class="{{ 'active' if request.endpoint == 'admin.working_hours' }}"><span class="icon">🕘</span>שעות פעילות</a>
+      <a href="{{ url_for('admin.block_time') }}" class="{{ 'active' if request.endpoint and request.endpoint.startswith('admin.block_time') }}"><span class="icon">🚫</span>חסימת זמן</a>
+      <a href="{{ url_for('admin.settings') }}" class="{{ 'active' if request.endpoint == 'admin.settings' }}"><span class="icon">⚙️</span>הגדרות</a>
+    </nav>
+    <div class="admin-sidebar-footer">
+      <a href="{{ url_for('public.home') }}" target="_blank"><span class="icon">🔗</span>צפייה באתר</a>
+      <a href="{{ url_for('admin_auth.logout') }}"><span class="icon">🚪</span>התנתקות</a>
+    </div>
+  </aside>
+
+  <div class="admin-main">
+    <div class="admin-topbar">
+      <button class="admin-topbar-toggle" id="sidebarToggle">☰</button>
+      <strong>ניהול</strong>
+      <span></span>
+    </div>
+    <div class="admin-content">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, message in messages %}
+          <div class="flash flash-{{ category }}">{{ message }}</div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+      {% block content %}{% endblock %}
+    </div>
+  </div>
+</div>
+<script>
+  document.getElementById("sidebarToggle")?.addEventListener("click", () => {
+    document.getElementById("adminSidebar").classList.toggle("open");
+  });
+</script>
+{% block extra_scripts %}{% endblock %}
+</body>
+</html>

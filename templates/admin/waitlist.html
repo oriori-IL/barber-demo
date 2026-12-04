@@ -1,0 +1,31 @@
+{% extends "admin/base.html" %}
+{% block title %}רשימת המתנה — ניהול{% endblock %}
+{% block content %}
+<div class="admin-header"><div><h1>רשימת המתנה</h1><p>לקוחות שמחכים למקום ביום מסוים, לפי סדר ההצטרפות. ההודעה ללקוח נשלחת ידנית בוואטסאפ.</p></div></div>
+
+<div class="a-card">
+  <div class="a-table-wrap">
+    <table class="a-table">
+      <thead><tr><th>תאריך</th><th>לקוח</th><th>שירות</th><th>מקום פנוי</th><th></th></tr></thead>
+      <tbody>
+        {% for w in entries %}
+        <tr>
+          <td>{{ w.date }}</td>
+          <td><strong>{{ w.customer_name }}</strong><br><span class="muted">{{ w.customer_phone }}</span></td>
+          <td>{{ w.service_name }}</td>
+          <td>{% if w.slots %}<span class="a-badge a-badge-confirmed">{{ w.slots[:3]|join(' · ') }}{% if w.slots|length > 3 %} ועוד {{ w.slots|length - 3 }}{% endif %}</span>{% else %}<span class="muted">אין</span>{% endif %}</td>
+          <td>
+            <div style="display:flex; gap:6px;">
+              <a href="{{ w.wa_link }}" target="_blank" rel="noopener" class="a-btn a-btn-sm a-btn-whatsapp">💬 וואטסאפ</a>
+              <form method="post" action="{{ url_for('admin.waitlist_delete', entry_id=w.id) }}" onsubmit="return confirm('להסיר מרשימת ההמתנה?');"><button class="a-btn a-btn-sm a-btn-danger">הסרה</button></form>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="empty-hint">אין כרגע לקוחות ברשימת ההמתנה.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

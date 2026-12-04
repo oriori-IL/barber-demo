@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}שינוי מועד — {{ biz.business_name }}{% endblock %}
+{% block content %}
+<div class="container booking-shell">
+  <div class="page-header" style="padding-top:10px;">
+    <h1>שינוי מועד התור</h1>
+    <p class="section-sub">{{ service.name }} · {{ service.duration_minutes }} דקות · ₪{{ service.price|int }}</p>
+  </div>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+      <div class="flash flash-{{ category }}">{{ message }}</div>
+    {% endfor %}
+  {% endwith %}
+
+  <h3 style="font-size:15px; color:var(--text-muted); margin-bottom:12px;">בחר/י תאריך חדש</h3>
+  <div class="date-strip" id="dateStrip"></div>
+  <h3 style="font-size:15px; color:var(--text-muted); margin:24px 0 12px;">בחר/י שעה</h3>
+  <div id="timeSlots"><div class="empty-state"><div class="glyph">📅</div>בחר/י תאריך כדי לראות שעות פנויות</div></div>
+
+  <form method="post" id="rescheduleForm" style="margin-top:26px;">
+    <input type="hidden" name="date" id="dateInput">
+    <input type="hidden" name="start_time" id="timeInput">
+    <div class="wizard-nav">
+      <a href="{{ url_for('account.appointments') }}" class="btn btn-secondary">ביטול</a>
+      <button type="submit" class="btn btn-primary" id="confirmReschedule" disabled>עדכון מועד</button>
+    </div>
+  </form>
+</div>
+
+<script>
+  const SERVICE_ID = {{ service.id }};
+  const HE_MONTHS_SHORT = ["ינו","פבר","מרץ","אפר","מאי","יונ","יול","אוג","ספט","אוק","נוב","דצמ"];
+  const HE_DOW_SHORT = ["א","ב","ג","ד","ה","ו","ש"];
+  function pad2(n){return String(n).padStart(2,"0");}
+  function toDateStr(d){return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;}
+  const monthStatus = {};
+  async function ensureMonthStatus(y,m){
+    const key=`${y}-${pad2(m)}`;
+    if(monthStatus[key]) return monthStatus[key];
+    const res = await fetch(`/api/month-status?year=${y}&month=${m}`);
+    monthStatus[key] = await res.json();
+    return monthStatus[key];
+  }
+  async function renderDateStrip(){
+    const strip = document.getElementById("dateStrip");
+    strip.innerHTML = "";
+    const today = new Date();
+    const days = [];
+    // Matches MAX_BOOKING_DAYS_AHEAD in utils/availability.py (today + 7 more days).
+    for(let i=0;i<8;i++){ const d=new Date(today); d.setDate(d.getDate()+i); days.push(d); }
+    const months = new Set(days.map(d=>`${d.getFullYear()}-${d.getMonth()+1}`));
+    await Promise.all([...months].map(m=>{ const [y,mo]=m.split("-"); return ensureMonthStatus(y,mo); }));
+    days.forEach(d=>{
+      const dateStr = toDateStr(d);
+      const key = `${d.getFullYear()}-${pad2(d.getMonth()+1)}`;
+      const status = (monthStatus[key]||{})[dateStr];
+      const closed = status && status.open===false;
+      const pill = document.createElement("div");
+      pill.className = "date-pill" + (closed?" disabled":"");
+      pill.innerHTML = `<div class="dow">${HE_DOW_SHORT[d.getDay()]}</div><div class="dom">${d.getDate()}</div><div class="mon">${HE_MONTHS_SHORT[d.getMonth()]}</div>`;
+      if(!closed){ pill.addEventListener("click", ()=>selectDate(dateStr, pill)); }
+      strip.appendChild(pill);
+    });
+  }
+  function selectDate(dateStr, pillEl){
+    document.getElementById("dateInput").value = dateStr;
+    document.querySelectorAll(".date-pill").forEach(p=>p.classList.remove("selected"));
+    pillEl.classList.add("selected");
+    document.getElementById("confirmReschedule").disabled = true;
+    loadSlots(dateStr);
+  }
+  async function loadSlots(dateStr){
+    const container = document.getElementById("timeSlots");
+    container.innerHTML = '<div class="skeleton" style="height:44px;"></div>';
+    const res = await fetch(`/api/availability?date=${dateStr}&service_id=${SERVICE_ID}`);
+    const data = await res.json();
+    if(!data.open || !data.slots || !data.slots.length){
+      container.innerHTML = '<div class="empty-state"><div class="glyph">🗓️</div>אין תורים פנויים בתאריך הזה.</div>';
+      return;
+    }
+    container.innerHTML = '<div class="time-grid"></div>';
+    const grid = container.querySelector(".time-grid");
+    data.slots.forEach(t=>{
+      const el = document.createElement("div");
+      el.className = "time-slot";
+      el.textContent = t;
+      el.addEventListener("click", ()=>{
+        document.getElementById("timeInput").value = t;
+        grid.querySelectorAll(".time-slot").forEach(s=>s.classList.remove("selected"));
+        el.classList.add("selected");
+        document.getElementById("confirmReschedule").disabled = false;
+      });
+      grid.appendChild(el);
+    });
+  }
+  renderDateStrip();
+</script>
+{% endblock %}

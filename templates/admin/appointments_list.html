@@ -1,0 +1,68 @@
+{% extends "admin/base.html" %}
+{% block title %}תורים — ניהול{% endblock %}
+{% block content %}
+<div class="admin-header">
+  <div>
+    <h1>תורים</h1>
+    <p>צפייה, סינון וניהול של כל התורים.</p>
+  </div>
+  <a href="{{ url_for('admin.appointment_new') }}" class="a-btn a-btn-primary">➕ תור חדש</a>
+</div>
+
+<form class="filters-bar" method="get">
+  <div class="tabs">
+    <a href="{{ url_for('admin.appointments_list', view='upcoming') }}" class="{{ 'active' if view == 'upcoming' }}">קרובים</a>
+    <a href="{{ url_for('admin.appointments_list', view='today') }}" class="{{ 'active' if view == 'today' }}">היום</a>
+    <a href="{{ url_for('admin.appointments_list', view='all') }}" class="{{ 'active' if view == 'all' }}">הכל</a>
+  </div>
+  <input type="text" name="q" placeholder="חיפוש לפי שם או טלפון" value="{{ q }}">
+  <input type="date" name="date" value="{{ date_filter }}">
+  <select name="service_id">
+    <option value="">כל השירותים</option>
+    {% for s in services %}<option value="{{ s.id }}" {{ 'selected' if service_filter == s.id|string }}>{{ s.name }}</option>{% endfor %}
+  </select>
+  <select name="status">
+    <option value="">כל הסטטוסים</option>
+    <option value="not_completed" {{ 'selected' if status_filter=='not_completed' }}>לא הושלם</option>
+    <option value="confirmed" {{ 'selected' if status_filter=='confirmed' }}>מאושר</option>
+    <option value="completed" {{ 'selected' if status_filter=='completed' }}>הושלם</option>
+    <option value="cancelled" {{ 'selected' if status_filter=='cancelled' }}>בוטל</option>
+    <option value="no_show" {{ 'selected' if status_filter=='no_show' }}>לא הגיע/ה</option>
+  </select>
+  <input type="hidden" name="view" value="{{ view }}">
+  <button class="a-btn" type="submit">סינון</button>
+</form>
+
+<div class="a-card">
+  <div class="a-table-wrap">
+    <table class="a-table">
+      <thead><tr><th>תאריך</th><th>שעה</th><th>לקוח</th><th>טלפון</th><th>שירות</th><th>מחיר</th><th>סטטוס</th><th></th></tr></thead>
+      <tbody>
+        {% for a in appointments %}
+        <tr>
+          <td>{{ a.date }}</td>
+          <td>{{ a.start_time }}</td>
+          <td><a href="{{ url_for('admin.customer_detail', customer_id=a.customer_id) }}">{{ a.customer_name }}</a></td>
+          <td class="muted">{{ a.customer_phone }}</td>
+          <td>{{ a.service_name }}</td>
+          <td>₪{{ a.price|int }}</td>
+          <td><span class="a-badge a-badge-{{ a.status }}">{{ {'confirmed':'מאושר','completed':'הושלם','cancelled':'בוטל','no_show':'לא הגיע/ה'}[a.status] }}</span></td>
+          <td>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <a href="{{ url_for('admin.appointment_detail', appointment_id=a.id) }}" class="a-btn a-btn-sm">פרטים</a>
+              {% if a.status == 'confirmed' %}
+              <form method="post" action="{{ url_for('admin.appointment_status', appointment_id=a.id, action='complete') }}"><button class="a-btn a-btn-sm a-btn-success">הושלם</button></form>
+              <form method="post" action="{{ url_for('admin.appointment_status', appointment_id=a.id, action='no-show') }}"><button class="a-btn a-btn-sm">לא הגיע</button></form>
+              <form method="post" action="{{ url_for('admin.appointment_status', appointment_id=a.id, action='cancel') }}" onsubmit="return confirm('לבטל תור זה?');"><button class="a-btn a-btn-sm a-btn-danger">ביטול</button></form>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="empty-hint">לא נמצאו תורים.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

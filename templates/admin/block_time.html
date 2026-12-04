@@ -1,0 +1,48 @@
+{% extends "admin/base.html" %}
+{% block title %}חסימת זמן — ניהול{% endblock %}
+{% block content %}
+<div class="admin-header"><div><h1>חסימת זמן</h1><p>זמנים חסומים לא יוצגו ללקוחות כזמינים להזמנה.</p></div></div>
+
+<div class="a-card" style="max-width:560px;">
+  <h2>חסימת זמן חדשה</h2>
+  <form method="post">
+    <div class="a-field"><label>תאריך</label><input type="date" name="date" required></div>
+    <div class="a-field-row">
+      <div class="a-field"><label>משעה</label><input type="time" name="start_time" required></div>
+      <div class="a-field"><label>עד שעה</label><input type="time" name="end_time" required></div>
+    </div>
+    <div class="a-field">
+      <label>סיבה</label>
+      <select name="reason">
+        <option value="lunch">הפסקת צהריים</option>
+        <option value="personal">עניין אישי</option>
+        <option value="break">הפסקה</option>
+        <option value="unavailable" selected>לא זמין</option>
+      </select>
+    </div>
+    <button type="submit" class="a-btn a-btn-primary" style="width:100%;">חסימת הזמן</button>
+  </form>
+</div>
+
+<div class="a-card">
+  <h2>חסימות קרובות</h2>
+  <div class="a-table-wrap">
+    <table class="a-table">
+      <thead><tr><th>תאריך</th><th>משעה</th><th>עד שעה</th><th>סיבה</th><th></th></tr></thead>
+      <tbody>
+        {% for b in blocks %}
+        <tr>
+          <td>{{ b.date }}</td>
+          <td>{{ b.start_time }}</td>
+          <td>{{ b.end_time }}</td>
+          <td class="muted">{{ {'lunch':'הפסקת צהריים','personal':'עניין אישי','break':'הפסקה','unavailable':'לא זמין'}.get(b.reason, b.reason) }}</td>
+          <td><form method="post" action="{{ url_for('admin.block_time_delete', block_id=b.id) }}"><button class="a-btn a-btn-sm a-btn-danger">הסרה</button></form></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="empty-hint">אין חסימות זמן מתוכננות.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,118 @@
+{% extends "admin/base.html" %}
+{% block title %}דשבורד — ניהול{% endblock %}
+{% block content %}
+<div class="admin-header">
+  <div>
+    <h1>ערב טוב, {{ biz.business_name }} 👋</h1>
+    <p>הנה סיכום מהיר על המספרה שלך היום.</p>
+  </div>
+</div>
+
+<div class="quick-actions">
+  <a href="{{ url_for('admin.appointment_new') }}" class="quick-action"><span class="qicon">➕</span><span class="qtitle">תור חדש</span></a>
+  <a href="{{ url_for('admin.customers_list') }}" class="quick-action"><span class="qicon">👤</span><span class="qtitle">לקוח חדש</span></a>
+  <a href="{{ url_for('admin.service_new') }}" class="quick-action"><span class="qicon">✂️</span><span class="qtitle">הוספת שירות</span></a>
+  <a href="{{ url_for('admin.block_time') }}" class="quick-action"><span class="qicon">🚫</span><span class="qtitle">חסימת זמן</span></a>
+</div>
+
+<div class="stat-grid">
+  <div class="stat-card">
+    <div class="label">תורים היום</div>
+    <div class="value">{{ todays|length }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="label">תורים מחר</div>
+    <div class="value">{{ tomorrows|length }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="label">תורים השבוע</div>
+    <div class="value">{{ week_count }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="label">הכנסה משוערת השבוע</div>
+    <div class="value">₪{{ week_revenue|int }}</div>
+  </div>
+  {% if next_day_slots %}
+  <div class="stat-card">
+    <div class="label">תורים פנויים · {{ next_day_slots.day_label }}</div>
+    <div class="value">{{ next_day_slots.free_slots }}</div>
+  </div>
+  {% endif %}
+  {% if waiting %}
+  <a class="stat-card" href="{{ url_for('admin.waitlist_list') }}">
+    <div class="label">רשימת המתנה · {{ waiting|selectattr('slots')|list|length }} עם מקום פנוי</div>
+    <div class="value">{{ waiting|length }}</div>
+  </a>
+  {% endif %}
+</div>
+
+<div class="a-card chart-card">
+  <div class="a-card-head">
+    <h2>הכנסות ב-14 הימים האחרונים</h2>
+    <span class="chart-total">₪{{ "{:,}".format(chart_total) }}</span>
+  </div>
+  <div class="bars">
+    {% for c in chart %}
+    <div class="bar-col" title="{{ c.weekday }} {{ c.label }} · ₪{{ c.value }}">
+      <span class="bar-val">{% if c.value %}₪{{ c.value }}{% endif %}</span>
+      <div class="bar" style="--h:{{ (c.value / chart_max * 100)|round(1) }}%"></div>
+      <span class="bar-lbl">{{ c.label }}</span>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="a-card">
+  <div class="a-card-head">
+    <h2>התור הבא</h2>
+  </div>
+  {% if next_appt %}
+  <div class="a-table-wrap">
+    <table class="a-table">
+      <tr>
+        <td><strong>{{ next_appt.customer_name }}</strong><br><span class="muted">{{ next_appt.customer_phone }}</span></td>
+        <td>{{ next_appt.service_name }}</td>
+        <td>{{ next_appt.date }}</td>
+        <td>{{ next_appt.start_time }}</td>
+        <td>₪{{ next_appt.price|int }}</td>
+        <td><a href="{{ url_for('admin.appointment_detail', appointment_id=next_appt.id) }}" class="a-btn a-btn-sm">פרטים</a></td>
+      </tr>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-hint">אין תורים קרובים כרגע.</div>
+  {% endif %}
+</div>
+
+<div class="a-card">
+  <div class="a-card-head">
+    <h2>לוח זמנים להיום</h2>
+    <a href="{{ url_for('admin.appointments_list', view='today') }}" class="a-btn a-btn-sm">כל התורים של היום</a>
+  </div>
+  <div class="a-table-wrap">
+    <table class="a-table">
+      <thead><tr><th>שעה</th><th>לקוח</th><th>שירות</th><th>מחיר</th><th>סטטוס</th></tr></thead>
+      <tbody>
+        {% for a in todays %}
+        <tr onclick="location.href='{{ url_for('admin.appointment_detail', appointment_id=a.id) }}'" style="cursor:pointer;">
+          <td>{{ a.start_time }}</td>
+          <td>{{ a.customer_name }}</td>
+          <td>{{ a.service_name }}</td>
+          <td>₪{{ a.price|int }}</td>
+          <td><span class="a-badge a-badge-{{ a.status }}">{{ {'confirmed':'מאושר','completed':'הושלם','cancelled':'בוטל','no_show':'לא הגיע/ה'}[a.status] }}</span></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="empty-hint">אין תורים מתוכננים להיום.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="stat-grid" style="grid-template-columns: repeat(2,1fr);">
+  <div class="stat-card">
+    <div class="label">סה"כ לקוחות</div>
+    <div class="value">{{ customers_count }}</div>
+  </div>
+</div>
+{% endblock %}

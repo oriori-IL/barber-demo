@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}שירותים ומחירים — {{ biz.business_name }}{% endblock %}
+{% block content %}
+<div class="container page-header">
+  <div class="eyebrow">מחירון</div>
+  <h1>שירותים ומחירים</h1>
+  <p class="section-sub">כל השירותים, המחירים ומשכי הזמן - מעודכן תמיד.</p>
+</div>
+<div class="container section" style="padding-top:0;">
+  <div class="grid-3">
+    {% for s in services %}
+    <div class="card service-card">
+      <div class="icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>
+      </div>
+      <h3>{{ s.name }}</h3>
+      <p style="font-size:14px;">{{ s.description }}</p>
+      <div class="service-meta">⏱ {{ s.duration_minutes }} דקות</div>
+      <div class="service-price">
+        <a href="{{ url_for('booking.book') }}?service={{ s.id }}" class="btn btn-ghost btn-sm">קביעת תור</a>
+        <span class="amount">₪{{ s.price|int }}</span>
+      </div>
+    </div>
+    {% else %}
+    <div class="empty-state"><div class="glyph">✂️</div>אין כרגע שירותים זמינים.</div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

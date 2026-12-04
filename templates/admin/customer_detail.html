@@ -1,0 +1,40 @@
+{% extends "admin/base.html" %}
+{% block title %}{{ customer.full_name }} — ניהול{% endblock %}
+{% block content %}
+<div class="admin-header">
+  <div style="display:flex; align-items:center; gap:14px;">
+    <span class="avatar-circle" style="width:52px; height:52px; font-size:18px;">{{ customer.full_name[0] }}</span>
+    <div>
+      <h1>{{ customer.full_name }}</h1>
+      <p>{{ customer.phone }}{% if customer.email %} · {{ customer.email }}{% endif %} · לקוח/ה מאז {{ customer.created_at[:10] }}</p>
+    </div>
+  </div>
+  <div style="display:flex; gap:8px;">
+    <a href="{{ customer.phone | wa_link }}" target="_blank" rel="noopener" class="a-btn a-btn-whatsapp">💬 וואטסאפ</a>
+    <a href="{{ url_for('admin.appointment_new') }}" class="a-btn a-btn-primary">➕ תור חדש</a>
+  </div>
+</div>
+
+<div class="a-card">
+  <h2>היסטוריית תורים</h2>
+  <div class="a-table-wrap">
+    <table class="a-table">
+      <thead><tr><th>תאריך</th><th>שעה</th><th>שירות</th><th>מחיר</th><th>סטטוס</th><th></th></tr></thead>
+      <tbody>
+        {% for a in appointments %}
+        <tr>
+          <td>{{ a.date }}</td>
+          <td>{{ a.start_time }}</td>
+          <td>{{ a.service_name }}</td>
+          <td>₪{{ a.price|int }}</td>
+          <td><span class="a-badge a-badge-{{ a.status }}">{{ {'confirmed':'מאושר','completed':'הושלם','cancelled':'בוטל','no_show':'לא הגיע/ה'}[a.status] }}</span></td>
+          <td><a href="{{ url_for('admin.appointment_detail', appointment_id=a.id) }}" class="a-btn a-btn-sm">פרטים</a></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="empty-hint">אין עדיין תורים ללקוח/ה זה/ו.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>ברוכים הבאים — {{ biz.business_name }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <div class="container">
+    <div class="auth-card">
+      <div class="eyebrow">{{ biz.business_name }}</div>
+      <h1>ברוכים הבאים 👋</h1>
+      <p>לפני שממשיכים, נשמח להכיר - שם וטלפון בלבד.</p>
+      <form method="post">
+        <div class="field {{ 'field-error' if errors.full_name }}">
+          <label>שם מלא</label>
+          <input type="text" name="full_name" value="{{ form.full_name }}" required autofocus>
+          {% if errors.full_name %}<div class="error-text">{{ errors.full_name }}</div>{% endif %}
+        </div>
+        <div class="field {{ 'field-error' if errors.phone }}">
+          <label>מספר טלפון</label>
+          <input type="tel" name="phone" value="{{ form.phone }}" placeholder="050-0000000" required>
+          {% if errors.phone %}<div class="error-text">{{ errors.phone }}</div>{% endif %}
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">כניסה לאתר</button>
+      </form>
+    </div>
+  </div>
+</body>
+</html>

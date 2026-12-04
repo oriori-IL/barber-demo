@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}קביעת תור — {{ biz.business_name }}{% endblock %}
+{% block sticky_elements %}{% endblock %}
+{% block content %}
+<div class="container booking-shell">
+  <div class="page-header" style="padding-top:10px;">
+    <h1>קביעת תור</h1>
+  </div>
+
+  <div class="stepper" id="stepper">
+    <div class="step active" data-step="1"><div class="num">1</div>שירות</div>
+    <div class="step" data-step="2"><div class="num">2</div>תאריך ושעה</div>
+    <div class="step" data-step="3"><div class="num">3</div>פרטים</div>
+    <div class="step" data-step="4"><div class="num">4</div>אישור</div>
+  </div>
+
+  <!-- STEP 1: SERVICE -->
+  <div class="wizard-panel" id="panel-1">
+    <div id="servicesList"><div class="skeleton" style="height:76px; margin-bottom:12px;"></div><div class="skeleton" style="height:76px;"></div></div>
+  </div>
+
+  <!-- STEP 2: DATE & TIME -->
+  <div class="wizard-panel" id="panel-2" style="display:none;">
+    <div class="flash flash-error" id="slotNotice" style="display:none;"></div>
+    <button type="button" class="btn btn-secondary btn-block" id="nextSlot" style="display:none; margin-bottom:22px;"></button>
+    <h3 style="font-size:15px; color:var(--text-muted); margin-bottom:12px;">בחר/י תאריך</h3>
+    <div class="date-strip" id="dateStrip"></div>
+    <h3 style="font-size:15px; color:var(--text-muted); margin:24px 0 12px;">בחר/י שעה</h3>
+    <div id="timeSlots"><div class="empty-state"><div class="glyph">📅</div>בחר/י תאריך כדי לראות שעות פנויות</div></div>
+    <div id="waitlistBox" style="display:none; text-align:center; margin-top:20px;">
+      <p class="muted" id="waitlistText" style="font-size:13.5px; margin-bottom:10px;"></p>
+      <button type="button" class="btn btn-secondary btn-sm" id="joinWaitlist">הצטרפות לרשימת המתנה</button>
+    </div>
+    <div class="wizard-nav">
+      <button class="btn btn-secondary" data-back="1">חזרה</button>
+      <button class="btn btn-primary" id="toStep3" disabled>המשך</button>
+    </div>
+  </div>
+
+  <!-- STEP 3: DETAILS -->
+  <div class="wizard-panel" id="panel-3" style="display:none;">
+    <div class="summary-box" id="summaryBox"></div>
+    {% if not is_logged_in_customer %}
+    <div class="field">
+      <label>שם מלא</label>
+      <input type="text" id="fullName" required>
+      <div class="error-text" id="err-fullName" style="display:none;"></div>
+    </div>
+    <div class="field">
+      <label>מספר טלפון</label>
+      <input type="tel" id="phone" placeholder="050-0000000" required>
+      <div class="error-text" id="err-phone" style="display:none;"></div>
+    </div>
+    <div class="field">
+      <label>אימייל (לא חובה)</label>
+      <input type="email" id="email">
+    </div>
+    <div class="checkbox-row" style="margin-bottom:10px;">
+      <input type="checkbox" id="createAccount">
+      <label for="createAccount" style="margin:0;">ליצור חשבון כדי לעקוב אחרי התורים שלי בעתיד</label>
+    </div>
+    <div class="field" id="passwordField" style="display:none;">
+      <label>סיסמה</label>
+      <input type="password" id="password">
+      <div class="error-text" id="err-password" style="display:none;"></div>
+    </div>
+    {% else %}
+    <p>מוזמן/ת להשלים את ההזמנה - הפרטים שלך כבר שמורים אצלנו.</p>
+    {% endif %}
+    <div class="error-text" id="bookError" style="display:none; margin-bottom:12px;"></div>
+    <div class="wizard-nav">
+      <button class="btn btn-secondary" data-back="2">חזרה</button>
+      <button class="btn btn-primary" id="submitBooking">אישור הזמנה</button>
+    </div>
+  </div>
+</div>
+
+<script>window.IS_LOGGED_IN = {{ 'true' if is_logged_in_customer else 'false' }};</script>
+<script src="{{ url_for('static', filename='js/booking.js') }}"></script>
+{% endblock %}

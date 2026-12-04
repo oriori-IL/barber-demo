@@ -1,0 +1,45 @@
+{% extends "admin/base.html" %}
+{% block title %}שירותים — ניהול{% endblock %}
+{% block content %}
+<div class="admin-header">
+  <div>
+    <h1>שירותים</h1>
+    <p>ניהול השירותים, המחירים ומשכי הזמן המוצגים באתר.</p>
+  </div>
+  <a href="{{ url_for('admin.service_new') }}" class="a-btn a-btn-primary">➕ הוספת שירות</a>
+</div>
+
+<div class="a-card">
+  <div class="a-table-wrap">
+    <table class="a-table">
+      <thead><tr><th>שם</th><th>תיאור</th><th>מחיר</th><th>משך</th><th>סטטוס</th><th></th></tr></thead>
+      <tbody>
+        {% for s in services %}
+        <tr>
+          <td><strong>{{ s.name }}</strong></td>
+          <td class="muted" style="max-width:260px;">{{ s.description }}</td>
+          <td>₪{{ s.price|int }}</td>
+          <td>{{ s.duration_minutes }} דק'</td>
+          <td>
+            <form method="post" action="{{ url_for('admin.service_toggle', service_id=s.id) }}">
+              <label class="a-switch">
+                <input type="checkbox" onchange="this.form.submit()" {{ 'checked' if s.active }}>
+                <span class="slider"></span>
+              </label>
+            </form>
+          </td>
+          <td style="display:flex; gap:6px;">
+            <a href="{{ url_for('admin.service_edit', service_id=s.id) }}" class="a-btn a-btn-sm">עריכה</a>
+            <form method="post" action="{{ url_for('admin.service_delete', service_id=s.id) }}" onsubmit="return confirm('למחוק שירות זה?');">
+              <button class="a-btn a-btn-sm a-btn-danger">מחיקה</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="empty-hint">אין עדיין שירותים. הוסף/י שירות ראשון.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

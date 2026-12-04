@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}מיקום ושעות פעילות — {{ biz.business_name }}{% endblock %}
+{% block content %}
+<div class="container page-header">
+  <div class="eyebrow">מיקום ושעות</div>
+  <h1>איך מגיעים אלינו</h1>
+</div>
+<div class="container section" style="padding-top:20px;">
+  <div class="grid-2">
+    <div class="info-card">
+      <h3>📍 כתובת</h3>
+      <p style="margin-top:14px; font-size:16px; color:var(--text);">{{ biz.address }}</p>
+      <p>{{ biz.phone }}</p>
+      <a class="btn btn-primary btn-sm" target="_blank" rel="noopener"
+         href="https://www.google.com/maps/search/?api=1&query={{ biz.address | urlencode }}">קבלת הוראות הגעה</a>
+    </div>
+    <div class="info-card">
+      <h3>🕘 שעות פעילות</h3>
+      <div style="margin-top:10px;">
+        {% for wh in hours %}
+          {% if wh %}
+          <div class="hours-row {{ 'closed' if not wh.is_open }} {{ 'today' if loop.index0 == today_weekday }}">
+            <span class="day">{{ weekday_names[loop.index0] }}</span>
+            <span class="time">{% if wh.is_open %}<span class="ltr-num">{{ wh.open_time }} – {{ wh.close_time }}</span>{% else %}סגור{% endif %}</span>
+          </div>
+          {% endif %}
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  <div class="text-center" style="margin-top:40px;">
+    <a href="{{ url_for('booking.book') }}" class="btn btn-primary">קביעת תור</a>
+  </div>
+</div>
+{% endblock %}

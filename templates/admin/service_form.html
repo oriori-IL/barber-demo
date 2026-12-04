@@ -1,0 +1,42 @@
+{% extends "admin/base.html" %}
+{% block title %}{{ 'עריכת שירות' if service else 'שירות חדש' }} — ניהול{% endblock %}
+{% block content %}
+<div class="admin-header"><div><h1>{{ 'עריכת שירות' if service else 'שירות חדש' }}</h1></div></div>
+{% if error %}<div class="a-error-banner">{{ error }}</div>{% endif %}
+<div class="a-card" style="max-width:560px;">
+  <form method="post">
+    <div class="a-field">
+      <label>שם השירות</label>
+      <input type="text" name="name" value="{{ (service.name if service else form.name) }}" required>
+    </div>
+    <div class="a-field">
+      <label>תיאור</label>
+      <textarea name="description" rows="2">{{ (service.description if service else form.description) }}</textarea>
+    </div>
+    <div class="a-field-row">
+      <div class="a-field">
+        <label>מחיר (₪)</label>
+        <input type="number" name="price" step="1" min="0" value="{{ (service.price if service else form.price) }}" required>
+      </div>
+      <div class="a-field">
+        <label>משך (דקות)</label>
+        <input type="number" name="duration_minutes" step="5" min="5" value="{{ (service.duration_minutes if service else form.duration_minutes) }}" required>
+      </div>
+    </div>
+    <div class="a-field">
+      <label>סדר הצגה (מספר נמוך יותר מוצג ראשון)</label>
+      <input type="number" name="sort_order" value="{{ (service.sort_order if service else form.sort_order) or 0 }}">
+    </div>
+    {% if service %}
+    <div class="a-field" style="display:flex; align-items:center; gap:10px;">
+      <label class="a-switch" style="margin:0;">
+        <input type="checkbox" name="active" {{ 'checked' if service.active }}>
+        <span class="slider"></span>
+      </label>
+      <label style="margin:0;">שירות פעיל (מוצג באתר)</label>
+    </div>
+    {% endif %}
+    <button type="submit" class="a-btn a-btn-primary" style="width:100%; margin-top:8px;">{{ 'שמירה' if service else 'הוספת שירות' }}</button>
+  </form>
+</div>
+{% endblock %}

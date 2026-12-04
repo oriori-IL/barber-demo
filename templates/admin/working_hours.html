@@ -1,0 +1,110 @@
+{% extends "admin/base.html" %}
+{% block title %}שעות פעילות — ניהול{% endblock %}
+{% block content %}
+<div class="admin-header"><div><h1>שעות פעילות</h1><p>המערכת תחשב אוטומטית זמינות תורים בהתאם להגדרות אלו.</p></div></div>
+
+<div class="a-card">
+  <h2>שעות שבועיות</h2>
+  <form method="post">
+    {% for wh in hours %}
+    <div class="day-row">
+      <span class="day-name">{{ weekday_names_he[loop.index0] }}</span>
+      <label class="a-switch">
+        <input type="checkbox" name="open_{{ loop.index0 }}" {{ 'checked' if wh and wh.is_open }}>
+        <span class="slider"></span>
+      </label>
+      <div class="times">
+        <input type="time" name="open_time_{{ loop.index0 }}" value="{{ wh.open_time if wh else '10:00' }}">
+        <span class="muted">עד</span>
+        <input type="time" name="close_time_{{ loop.index0 }}" value="{{ wh.close_time if wh else '20:00' }}">
+      </div>
+    </div>
+    {% endfor %}
+    <button type="submit" class="a-btn a-btn-primary" style="margin-top:16px;">שמירת שעות</button>
+  </form>
+</div>
+
+<div class="a-card">
+  <div class="a-card-head"><h2>הפסקות קבועות</h2></div>
+  <div class="a-table-wrap">
+    <table class="a-table">
+      <thead><tr><th>יום</th><th>משעה</th><th>עד שעה</th><th>תווית</th><th></th></tr></thead>
+      <tbody>
+        {% for b in breaks %}
+        <tr>
+          <td>{{ weekday_names_he[b.weekday] }}</td>
+          <td>{{ b.start_time }}</td>
+          <td>{{ b.end_time }}</td>
+          <td class="muted">{{ b.label }}</td>
+          <td><form method="post" action="{{ url_for('admin.break_delete', break_id=b.id) }}"><button class="a-btn a-btn-sm a-btn-danger">הסרה</button></form></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="empty-hint">אין הפסקות קבועות מוגדרות.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <form method="post" action="{{ url_for('admin.break_new') }}" class="a-field-row" style="margin-top:16px; align-items:flex-end;">
+    <div class="a-field">
+      <label>יום</label>
+      <select name="weekday">{% for i in range(7) %}<option value="{{ i }}">{{ weekday_names_he[i] }}</option>{% endfor %}</select>
+    </div>
+    <div class="a-field"><label>משעה</label><input type="time" name="start_time" value="14:00" required></div>
+    <div class="a-field"><label>עד שעה</label><input type="time" name="end_time" value="15:00" required></div>
+    <div class="a-field"><label>תווית</label><input type="text" name="label" placeholder="הפסקת צהריים"></div>
+    <button type="submit" class="a-btn a-btn-primary" style="height:44px;">הוספה</button>
+  </form>
+</div>
+
+<div class="a-card">
+  <div class="a-card-head"><h2>ימים סגורים</h2></div>
+  <div class="a-table-wrap">
+    <table class="a-table">
+      <thead><tr><th>תאריך</th><th>סיבה</th><th></th></tr></thead>
+      <tbody>
+        {% for d in days_off %}
+        <tr>
+          <td>{{ d.date }}</td>
+          <td class="muted">{{ d.reason }}</td>
+          <td><form method="post" action="{{ url_for('admin.day_off_delete', day_off_id=d.id) }}"><button class="a-btn a-btn-sm a-btn-danger">הסרה</button></form></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="3" class="empty-hint">אין ימים סגורים מוגדרים.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <form method="post" action="{{ url_for('admin.day_off_new') }}" class="a-field-row" style="margin-top:16px; align-items:flex-end;">
+    <div class="a-field"><label>תאריך</label><input type="date" name="date" required></div>
+    <div class="a-field"><label>סיבה</label><input type="text" name="reason" placeholder="חג / אירוע אישי"></div>
+    <button type="submit" class="a-btn a-btn-primary" style="height:44px;">הוספה</button>
+  </form>
+</div>
+
+<div class="a-card">
+  <div class="a-card-head"><h2>תקופות חופשה</h2></div>
+  <div class="a-table-wrap">
+    <table class="a-table">
+      <thead><tr><th>מתאריך</th><th>עד תאריך</th><th>סיבה</th><th></th></tr></thead>
+      <tbody>
+        {% for v in vacations %}
+        <tr>
+          <td>{{ v.start_date }}</td>
+          <td>{{ v.end_date }}</td>
+          <td class="muted">{{ v.reason }}</td>
+          <td><form method="post" action="{{ url_for('admin.vacation_delete', vacation_id=v.id) }}"><button class="a-btn a-btn-sm a-btn-danger">הסרה</button></form></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" class="empty-hint">אין חופשות מתוכננות.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <form method="post" action="{{ url_for('admin.vacation_new') }}" class="a-field-row" style="margin-top:16px; align-items:flex-end;">
+    <div class="a-field"><label>מתאריך</label><input type="date" name="start_date" required></div>
+    <div class="a-field"><label>עד תאריך</label><input type="date" name="end_date" required></div>
+    <div class="a-field"><label>סיבה</label><input type="text" name="reason" placeholder="חופשה שנתית"></div>
+    <button type="submit" class="a-btn a-btn-primary" style="height:44px;">הוספה</button>
+  </form>
+</div>
+{% endblock %}

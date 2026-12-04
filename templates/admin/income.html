@@ -1,0 +1,109 @@
+{% extends "admin/base.html" %}
+{% block title %}הכנסות — ניהול{% endblock %}
+{% block content %}
+<div class="admin-header">
+  <div>
+    <h1>הכנסות</h1>
+    <p>הכנסה בפועל לפי חודש, כולל פירוט תורים ואפשרות לצפות בחודשים קודמים.</p>
+  </div>
+  <form method="post" action="{{ url_for('admin.income_add_manual') }}">
+    <button type="submit" class="a-btn a-btn-primary">➕ הוספת הכנסה ידנית</button>
+  </form>
+</div>
+
+<div class="cal-toolbar">
+  <div class="cal-nav">
+    <a href="{{ url_for('admin.income_report', month=prev_month) }}" class="a-btn a-btn-sm">◀ חודש קודם</a>
+    {% if not is_current_month %}
+    <a href="{{ url_for('admin.income_report') }}" class="a-btn a-btn-sm">החודש הנוכחי</a>
+    {% endif %}
+    {% if not next_month_disabled %}
+    <a href="{{ url_for('admin.income_report', month=next_month) }}" class="a-btn a-btn-sm">חודש הבא ▶</a>
+    {% else %}
+    <button class="a-btn a-btn-sm" disabled style="opacity:0.35; cursor:default;">חודש הבא ▶</button>
+    {% endif %}
+    <span class="cal-title">{{ month_label }}</span>
+  </div>
+</div>
+
+<div class="stat-grid">
+  <div class="stat-card">
+    <div class="label">הכנסה בפועל (תורים שהושלמו)</div>
+    <div class="value">₪{{ completed_revenue|int }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="label">תורים שהושלמו</div>
+    <div class="value">{{ completed_count }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="label">הכנסה צפויה נוספת (תורים מאושרים)</div>
+    <div class="value">₪{{ confirmed_revenue|int }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="label">ממוצע לתור</div>
+    <div class="value">₪{{ avg_per_appt|round|int }}</div>
+  </div>
+</div>
+
+<div class="stat-grid" style="grid-template-columns: repeat(2,1fr);">
+  <div class="stat-card">
+    <div class="label">ביטולים בחודש זה</div>
+    <div class="value">{{ cancelled_count }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="label">לא הגיעו</div>
+    <div class="value">{{ no_show_count }}</div>
+  </div>
+</div>
+
+<div class="a-card">
+  <div class="a-card-head">
+    <h2>פירוט לפי שירות</h2>
+  </div>
+  {% if by_service %}
+  <div class="a-table-wrap">
+    <table class="a-table">
+      <thead><tr><th>שירות</th><th>מס' תורים שהושלמו</th><th>סה"כ הכנסה</th></tr></thead>
+      <tbody>
+        {% for row in by_service %}
+        <tr>
+          <td>{{ row.service_name }}</td>
+          <td>{{ row.c }}</td>
+          <td>₪{{ row.s|int }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-hint">אין עדיין תורים שהושלמו בחודש זה.</div>
+  {% endif %}
+</div>
+
+<div class="a-card">
+  <div class="a-card-head">
+    <h2>כל התורים בחודש</h2>
+  </div>
+  {% if ledger %}
+  <div class="a-table-wrap">
+    <table class="a-table">
+      <thead><tr><th>תאריך</th><th>שעה</th><th>לקוח</th><th>שירות</th><th>מחיר</th><th>סטטוס</th></tr></thead>
+      <tbody>
+        {% for a in ledger %}
+        <tr onclick="location.href='{{ url_for('admin.appointment_detail', appointment_id=a.id) }}'" style="cursor:pointer;">
+          <td>{{ a.date }}</td>
+          <td>{{ a.start_time }}</td>
+          <td>{{ a.customer_name }}</td>
+          <td>{{ a.service_name }}</td>
+          <td>₪{{ a.price|int }}</td>
+          <td><span class="a-badge a-badge-{{ a.status }}">{{ {'confirmed':'מאושר','completed':'הושלם'}[a.status] }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-hint">אין תורים בחודש זה.</div>
+  {% endif %}
+</div>
+{% endblock %}

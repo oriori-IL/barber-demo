@@ -1,0 +1,60 @@
+{% extends "admin/base.html" %}
+{% block title %}גלריה — ניהול{% endblock %}
+{% block content %}
+<div class="admin-header">
+  <div>
+    <h1>גלריה</h1>
+    <p>תמונות תספורות שמוצגות בגלריה המתחלפת בעמוד הבית. מומלץ להעלות לפחות 4 תמונות.</p>
+  </div>
+</div>
+
+<div class="a-card" style="max-width:520px;">
+  <h2>הוספת תמונה</h2>
+  <form method="post" action="{{ url_for('admin.gallery_new') }}" enctype="multipart/form-data">
+    <div class="a-field">
+      <label>תמונה</label>
+      <input type="file" name="image" accept="image/*" required>
+    </div>
+    <div class="a-field">
+      <label>כיתוב (אופציונלי)</label>
+      <input type="text" name="caption" placeholder="לדוגמה: פייד קלאסי">
+    </div>
+    <button type="submit" class="a-btn a-btn-primary">➕ הוספה לגלריה</button>
+  </form>
+</div>
+
+<div class="a-card">
+  <div class="a-table-wrap">
+    <table class="a-table">
+      <thead><tr><th>תמונה</th><th>כיתוב</th><th>סדר</th><th>מוצג באתר</th><th></th></tr></thead>
+      <tbody>
+        {% for img in images %}
+        <tr>
+          <td><img src="{{ img.image_path }}" alt="" style="width:64px; height:64px; object-fit:cover; border-radius:10px; border:1px solid var(--a-border);"></td>
+          <td class="muted">{{ img.caption or '—' }}</td>
+          <td style="display:flex; gap:6px;">
+            <form method="post" action="{{ url_for('admin.gallery_move', image_id=img.id, direction='up') }}"><button class="a-btn a-btn-sm" title="הזזה למעלה">⬆️</button></form>
+            <form method="post" action="{{ url_for('admin.gallery_move', image_id=img.id, direction='down') }}"><button class="a-btn a-btn-sm" title="הזזה למטה">⬇️</button></form>
+          </td>
+          <td>
+            <form method="post" action="{{ url_for('admin.gallery_toggle', image_id=img.id) }}">
+              <label class="a-switch">
+                <input type="checkbox" onchange="this.form.submit()" {{ 'checked' if img.active }}>
+                <span class="slider"></span>
+              </label>
+            </form>
+          </td>
+          <td>
+            <form method="post" action="{{ url_for('admin.gallery_delete', image_id=img.id) }}" onsubmit="return confirm('למחוק תמונה זו?');">
+              <button class="a-btn a-btn-sm a-btn-danger">מחיקה</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="empty-hint">אין עדיין תמונות בגלריה. הוסף/י תמונה ראשונה למעלה.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

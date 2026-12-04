@@ -1,0 +1,305 @@
+{% extends "base.html" %}
+{% block content %}
+
+{# ============================== HERO ============================== #}
+<section class="hx" id="top">
+  <div class="hx-bg" {% if biz.hero_image_path %}style="background-image:url('{{ biz.hero_image_path }}')"{% endif %}></div>
+  <div class="hx-shade"></div>
+  <div class="hx-orb hx-orb-1"></div>
+  <div class="hx-orb hx-orb-2"></div>
+  <div class="hx-grid"></div>
+
+  <div class="container hx-inner">
+    <div class="hx-copy">
+      <div class="hx-pill"><span class="pulse"></span> מקבלים לקוחות חדשים השבוע</div>
+      <h1 class="hx-title">
+        <span class="line">לא סתם תספורת.</span>
+        <span class="line grad">חוויה עם קו נקי.</span>
+      </h1>
+      <p class="hx-sub">{{ biz.tagline }}. קובעים תור אונליין בפחות מדקה, מגיעים בזמן ויוצאים עם הלוק שרצית.</p>
+      <div class="hx-actions">
+        <a href="{{ url_for('booking.book') }}" class="btn btn-primary btn-lg btn-shine">
+          קביעת תור עכשיו
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        </a>
+        <a href="#services" class="btn btn-glass btn-lg">מחירון</a>
+      </div>
+
+      <div class="hx-stats">
+        <div><b data-count="{{ biz.years_experience or 10 }}" data-suffix="+">0</b><span>שנות ניסיון</span></div>
+        <div><b data-count="4.9" data-decimals="1">0</b><span>דירוג גוגל ★</span></div>
+        <div><b data-count="9500" data-suffix="+">0</b><span>תספורות</span></div>
+      </div>
+    </div>
+
+    <a class="hx-card glass" href="{{ url_for('booking.book') }}">
+      <div class="hx-card-top">
+        <span class="hx-card-label">התור הפנוי הקרוב</span>
+        <span class="live"><i></i>LIVE</span>
+      </div>
+      {% if next_slot %}
+        <div class="hx-card-time"><span class="ltr-num" id="nsTime">{{ next_slot.time }}</span></div>
+        <div class="hx-card-day" id="nsDay">{{ next_slot.day_label }}</div>
+      {% else %}
+        <div class="hx-card-day">השבוע מלא</div>
+        <div class="muted" style="font-size:13px;">אפשר להצטרף לרשימת המתנה</div>
+      {% endif %}
+      <div class="hx-card-cta">לשריון התור ←</div>
+    </a>
+  </div>
+
+  <a href="#services" class="hx-scroll" aria-label="גלילה למטה"><span></span></a>
+</section>
+
+{# ============================== MARQUEE ============================== #}
+<div class="marquee" aria-hidden="true">
+  <div class="marquee-track">
+    {% for _ in range(2) %}
+      {% for s in services %}<span>{{ s.name }}</span><i>✦</i>{% endfor %}
+      <span>פיידים</span><i>✦</i><span>זקנים</span><i>✦</i><span>גילוח בתער</span><i>✦</i>
+    {% endfor %}
+  </div>
+</div>
+
+{# ============================== SERVICES ============================== #}
+<section class="section" id="services">
+  <div class="container">
+    <div class="sec-head reveal">
+      <div>
+        <div class="eyebrow">המחירון שלנו</div>
+        <h2 class="section-title">בוחרים שירות, <span class="grad">אנחנו דואגים לשאר</span></h2>
+      </div>
+      <p class="section-sub">מחירים שקופים, בלי הפתעות. כל שירות כולל שטיפה, סטיילינג ומשקה על חשבון הבית.</p>
+    </div>
+    <div class="svc-grid">
+      {% for s in services %}
+      <a href="{{ url_for('booking.book') }}?service={{ s.id }}" class="svc reveal {{ 'svc-hot' if loop.index == 2 }}" style="--d:{{ loop.index0 * 70 }}ms">
+        {% if loop.index == 2 %}<span class="svc-tag">הכי מבוקש 🔥</span>{% endif %}
+        <div class="svc-num">0{{ loop.index }}</div>
+        <h3>{{ s.name }}</h3>
+        <p>{{ s.description }}</p>
+        <div class="svc-foot">
+          <span class="svc-time">⏱ {{ s.duration_minutes }} דק׳</span>
+          <span class="svc-price">₪{{ s.price|int }}</span>
+        </div>
+        <span class="svc-go">קביעת תור ←</span>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+{# ============================== BEFORE / AFTER ============================== #}
+{% if gallery_images|length >= 2 %}
+<section class="section section-alt">
+  <div class="container ba-wrap">
+    <div class="reveal">
+      <div class="eyebrow">לפני / אחרי</div>
+      <h2 class="section-title">ההבדל <span class="grad">מדבר בעד עצמו</span></h2>
+      <p class="section-sub">גררו את הפס כדי לראות את השינוי. כל לקוח מקבל ייעוץ קצר לפני שמתחילים, כדי שהתוצאה תתאים בדיוק לו.</p>
+      <ul class="checks">
+        <li>ייעוץ אישי לפי מבנה הפנים</li>
+        <li>מכונות ותערים מעוקרים אחרי כל לקוח</li>
+        <li>טיפים לעיצוב בבית בסוף כל תספורת</li>
+      </ul>
+    </div>
+    <div class="ba reveal" id="beforeAfter">
+      <img src="{{ gallery_images[1].src }}" alt="אחרי" class="ba-img">
+      <div class="ba-before"><img src="{{ gallery_images[0].src }}" alt="לפני" class="ba-img"></div>
+      <span class="ba-tag ba-tag-b">לפני</span><span class="ba-tag ba-tag-a">אחרי</span>
+      <div class="ba-handle"><span>⇆</span></div>
+      <input type="range" min="0" max="100" value="50" aria-label="השוואת לפני ואחרי">
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{# ============================== GALLERY ============================== #}
+{% if gallery_images %}
+<section class="section" id="gallery">
+  <div class="container">
+    <div class="sec-head reveal">
+      <div>
+        <div class="eyebrow">גלריה</div>
+        <h2 class="section-title">עבודות <span class="grad">מהכיסא שלנו</span></h2>
+      </div>
+      <a class="btn btn-glass btn-sm" href="{{ biz.instagram_url or '#' }}" target="_blank" rel="noopener">עוד באינסטגרם ↗</a>
+    </div>
+    <div class="masonry">
+      {% for g in gallery_images %}
+      <button type="button" class="m-item reveal" style="--d:{{ (loop.index0 % 4) * 60 }}ms" data-src="{{ g.src }}" data-caption="{{ g.caption }}">
+        <img src="{{ g.src }}" alt="{{ g.caption }}" loading="lazy">
+        <span class="m-cap">{{ g.caption }}</span>
+      </button>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+<div class="lightbox" id="lightbox" hidden>
+  <button type="button" class="lb-close" aria-label="סגירה">✕</button>
+  <img alt=""><div class="lb-cap"></div>
+</div>
+{% endif %}
+
+{# ============================== WHY US ============================== #}
+<section class="section section-alt" id="why">
+  <div class="container">
+    <div class="text-center reveal">
+      <div class="eyebrow" style="justify-content:center;">למה אצלנו</div>
+      <h2 class="section-title">ארבע סיבות <span class="grad">שהלקוחות חוזרים</span></h2>
+    </div>
+    <div class="why-grid">
+      <div class="why reveal" style="--d:0ms"><div class="why-ic">⚡</div><h3>בלי לחכות</h3><p>תורים בלבד. מגיעים בשעה שקבעתם ומתיישבים ישר על הכיסא.</p></div>
+      <div class="why reveal" style="--d:80ms"><div class="why-ic">🎯</div><h3>דיוק במילימטר</h3><p>פיידים חלקים וקווים חדים, עם תשומת לב לכל פרט קטן.</p></div>
+      <div class="why reveal" style="--d:160ms"><div class="why-ic">📱</div><h3>הכל מהנייד</h3><p>קביעה, שינוי וביטול תור בכמה קליקים, עם תזכורת ליומן.</p></div>
+      <div class="why reveal" style="--d:240ms"><div class="why-ic">☕</div><h3>אווירה טובה</h3><p>קפה, מוזיקה ושיחה טובה. מקום שכיף לבוא אליו.</p></div>
+    </div>
+  </div>
+</section>
+
+{# ============================== TEAM ============================== #}
+<section class="section" id="team">
+  <div class="container">
+    <div class="sec-head reveal">
+      <div>
+        <div class="eyebrow">הצוות</div>
+        <h2 class="section-title">הידיים <span class="grad">שמאחורי המספריים</span></h2>
+      </div>
+      <p class="section-sub">{{ biz.about_text }}</p>
+    </div>
+    <div class="team-grid">
+      {% set team = [
+        ("אורי נחום", "בעלים וספר ראשי", "photo-1630827020718-3433092696e7", "מומחה פיידים · 12 שנים"),
+        ("רועי בן שושן", "ספר בכיר", "photo-1618049049816-43a00d5b0c3d", "זקנים וגילוח בתער"),
+        ("אדם לוי", "ספר", "photo-1578390432942-d323db577792", "תספורות קלאסיות וילדים"),
+      ] %}
+      {% for name, role, pid, spec in team %}
+      <div class="member reveal" style="--d:{{ loop.index0 * 90 }}ms">
+        <div class="member-ph"><img src="https://images.unsplash.com/{{ pid }}?auto=format&fit=crop&w=700&q=70" alt="{{ name }}" loading="lazy"></div>
+        <div class="member-info">
+          <h3>{{ name }}</h3>
+          <span class="role">{{ role }}</span>
+          <span class="spec">{{ spec }}</span>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+{# ============================== TESTIMONIALS ============================== #}
+<section class="section section-alt" id="reviews">
+  <div class="container">
+    <div class="text-center reveal">
+      <div class="eyebrow" style="justify-content:center;">ביקורות</div>
+      <h2 class="section-title"><span class="grad">4.9 מתוך 5</span> מעל 300 ביקורות</h2>
+    </div>
+    <div class="reviews" id="reviews-track">
+      {% set reviews = [
+        ("יונתן כ.", "הפייד הכי נקי שעשו לי אי פעם. קבעתי תור באתר בחצי דקה והגעתי ישר לכיסא."),
+        ("עומר ל.", "יחס אישי, אווירה מעולה ותוצאה מדויקת. כבר שנה שאני לא הולך לאף מקום אחר."),
+        ("דניאל מ.", "הבאתי את הבן שלי בן ה-6, סבלנות של מלאכים. שנינו יצאנו מרוצים."),
+        ("נדב א.", "חבילת החתן הייתה פינוק אמיתי. הגעתי לחתונה מרגיש מיליון דולר."),
+        ("אלון פ.", "המערכת של התורים פשוט נוחה. מקבל תזכורת, מגיע, יוצא מסודר."),
+      ] %}
+      {% for who, text in reviews %}
+      <figure class="review reveal" style="--d:{{ loop.index0 * 60 }}ms">
+        <div class="stars">★★★★★</div>
+        <blockquote>״{{ text }}״</blockquote>
+        <figcaption><span class="av">{{ who[0] }}</span>{{ who }} <small>· ביקורת גוגל</small></figcaption>
+      </figure>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+{# ============================== HOW IT WORKS ============================== #}
+<section class="section" id="how">
+  <div class="container how-wrap">
+    <div class="reveal">
+      <div class="eyebrow">איך זה עובד</div>
+      <h2 class="section-title">תור ב-<span class="grad">3 צעדים</span></h2>
+      <ol class="steps">
+        <li><b>בוחרים שירות</b><span>תספורת, זקן או קומבו.</span></li>
+        <li><b>בוחרים תאריך ושעה</b><span>רואים רק שעות פנויות באמת, בזמן אמת.</span></li>
+        <li><b>מאשרים וזהו</b><span>מקבלים אישור + הוספה ליומן בקליק.</span></li>
+      </ol>
+      <a href="{{ url_for('booking.book') }}" class="btn btn-primary btn-lg btn-shine" style="margin-top:10px;">בואו ננסה ←</a>
+    </div>
+    <div class="phone reveal" aria-hidden="true">
+      <div class="phone-notch"></div>
+      <div class="phone-screen">
+        <div class="ph-head">{{ biz.business_name }}</div>
+        <div class="ph-label">בחירת שעה</div>
+        <div class="ph-days"><span>א׳<b>8</b></span><span class="on">ב׳<b>9</b></span><span>ג׳<b>10</b></span><span>ד׳<b>11</b></span></div>
+        <div class="ph-slots">
+          <span>10:00</span><span class="off">10:40</span><span>11:20</span><span class="on">12:00</span><span>12:40</span><span class="off">13:20</span><span>15:00</span><span>15:40</span><span>16:20</span>
+        </div>
+        <div class="ph-btn">אישור תור ✓</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# ============================== LOCATION + HOURS ============================== #}
+<section class="section section-alt" id="location">
+  <div class="container loc-grid">
+    <div class="map reveal">
+      <iframe title="מפה" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
+        src="https://maps.google.com/maps?q={{ biz.address | urlencode }}&z=15&output=embed"></iframe>
+    </div>
+    <div class="info-card reveal">
+      <div class="eyebrow">מיקום ושעות</div>
+      <h3 style="font-size:22px;">{{ biz.address }}</h3>
+      <div style="display:flex; gap:10px; flex-wrap:wrap; margin:12px 0 18px;">
+        <a class="btn btn-glass btn-sm" target="_blank" rel="noopener" href="https://waze.com/ul?q={{ biz.address | urlencode }}">Waze</a>
+        <a class="btn btn-glass btn-sm" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query={{ biz.address | urlencode }}">Google Maps</a>
+        <a class="btn btn-glass btn-sm" href="tel:{{ biz.phone }}">📞 <span class="ltr-num">{{ biz.phone }}</span></a>
+      </div>
+      {% for wh in hours %}
+        {% if wh %}
+        <div class="hours-row {{ 'closed' if not wh.is_open }} {{ 'today' if loop.index0 == today_weekday }}">
+          <span class="day">{{ weekday_names[loop.index0] }}{% if loop.index0 == today_weekday %} <em class="today-tag">היום</em>{% endif %}</span>
+          <span class="time">{% if wh.is_open %}<span class="ltr-num">{{ wh.open_time }} – {{ wh.close_time }}</span>{% else %}סגור{% endif %}</span>
+        </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+{# ============================== FAQ ============================== #}
+<section class="section" id="faq">
+  <div class="container faq-wrap">
+    <div class="reveal">
+      <div class="eyebrow">שאלות נפוצות</div>
+      <h2 class="section-title">יש שאלה? <span class="grad">יש תשובה</span></h2>
+      <p class="section-sub">לא מצאתם? שלחו לנו הודעה בוואטסאפ ונחזור תוך דקות.</p>
+    </div>
+    <div class="faq">
+      <details class="reveal" open><summary>איך מבטלים או משנים תור?</summary><p>{{ biz.cancellation_policy }} עושים את זה בקלות מתוך "התורים שלי" באתר.</p></details>
+      <details class="reveal"><summary>אפשר להגיע בלי תור?</summary><p>אנחנו עובדים בתורים בלבד כדי שאף אחד לא יחכה. אם יש חור ביומן, נשמח להכניס אתכם.</p></details>
+      <details class="reveal"><summary>מה אם אין תור פנוי ביום שרציתי?</summary><p>מצטרפים לרשימת ההמתנה ביום הרצוי, וברגע שמתפנה מקום תראו את זה באתר.</p></details>
+      <details class="reveal"><summary>אילו אמצעי תשלום מקבלים?</summary><p>מזומן, אשראי, ביט ופייבוקס.</p></details>
+      <details class="reveal"><summary>יש חניה באזור?</summary><p>כן, יש חניון ציבורי במרחק דקת הליכה וחניה כחול-לבן ברחובות הסמוכים.</p></details>
+    </div>
+  </div>
+</section>
+
+{# ============================== CTA ============================== #}
+<section class="section" style="padding-top:0;">
+  <div class="container">
+    <div class="cta-band reveal">
+      <div class="cta-pole" aria-hidden="true"></div>
+      <h2>הגיע הזמן <span class="grad">לרענן את הלוק</span></h2>
+      <p style="max-width:440px; margin:10px auto 0;">התורים לשבוע הקרוב מתמלאים מהר. שריינו את שלכם עכשיו.</p>
+      <a href="{{ url_for('booking.book') }}" class="btn btn-primary btn-lg btn-shine">קביעת תור</a>
+    </div>
+  </div>
+</section>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/site.js') }}"></script>
+{% endblock %}

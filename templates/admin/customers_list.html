@@ -1,0 +1,41 @@
+{% extends "admin/base.html" %}
+{% block title %}לקוחות — ניהול{% endblock %}
+{% block content %}
+<div class="admin-header">
+  <div>
+    <h1>לקוחות</h1>
+    <p>{{ customers|length }} לקוחות</p>
+  </div>
+</div>
+
+<form class="filters-bar" method="get">
+  <input type="text" name="q" placeholder="חיפוש לפי שם או טלפון" value="{{ q }}" style="min-width:240px;">
+  <button class="a-btn" type="submit">חיפוש</button>
+</form>
+
+<div class="a-card">
+  <div class="a-table-wrap">
+    <table class="a-table">
+      <thead><tr><th>לקוח</th><th>טלפון</th><th>אימייל</th><th>מס' תורים</th><th>תור אחרון</th><th>סה"כ הוצאה</th><th></th></tr></thead>
+      <tbody>
+        {% for c in customers %}
+        <tr>
+          <td style="display:flex; align-items:center; gap:10px;"><span class="avatar-circle">{{ c.full_name[0] }}</span>{{ c.full_name }}{% if c.is_guest %}<span class="a-badge" style="background:rgba(255,255,255,0.08); color:var(--a-faint);">אורח/ת</span>{% endif %}</td>
+          <td>{{ c.phone }}</td>
+          <td class="muted">{{ c.email or '—' }}</td>
+          <td>{{ c.appt_count }}</td>
+          <td class="muted">{{ c.last_appt or '—' }}</td>
+          <td>₪{{ c.total_spent|int }}</td>
+          <td style="display:flex; gap:6px;">
+            <a href="{{ url_for('admin.customer_detail', customer_id=c.id) }}" class="a-btn a-btn-sm">כרטיס לקוח</a>
+            <a href="{{ c.phone | wa_link }}" target="_blank" rel="noopener" class="a-btn a-btn-sm a-btn-whatsapp" title="פתיחת וואטסאפ עם {{ c.full_name }}">💬 וואטסאפ</a>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="empty-hint">לא נמצאו לקוחות.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

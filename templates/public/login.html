@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}התחברות — {{ biz.business_name }}{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="auth-card">
+    <h1>ברוך/ה הבא/ה</h1>
+    <p>כבר לקוח/ה שלנו? הזן/י את מספר הטלפון כדי להתחבר - בלי סיסמה.</p>
+    {% if error %}<div class="flash flash-error">{{ error }}</div>{% endif %}
+    <form method="post">
+      <div class="field">
+        <label>מספר טלפון</label>
+        <input type="tel" name="phone" value="{{ phone }}" placeholder="050-0000000" required autofocus>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">התחברות</button>
+    </form>
+    <div class="auth-switch">עדיין לא לקוח/ה שלנו? <a href="{{ url_for('booking.book') }}">קביעת תור ראשונה</a></div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}התורים שלי — {{ biz.business_name }}{% endblock %}
+{% block content %}
+<div class="container page-header">
+  <div class="eyebrow">שלום {{ customer.full_name }}</div>
+  <h1>התורים שלי</h1>
+</div>
+
+<div class="container section" style="padding-top:14px;">
+  <h3 style="font-size:16px; margin-bottom:14px;">תורים קרובים</h3>
+  <div class="appt-list">
+    {% for a in upcoming %}
+    <div class="appt-item">
+      <div class="appt-main">
+        <div class="date-chip">
+          <div class="d">{{ a.date[8:10] }}</div>
+          <div class="m">{{ a.date[5:7] }}/{{ a.date[0:4] }}</div>
+        </div>
+        <div>
+          <div style="font-weight:700;">{{ a.service_name }}</div>
+          <div class="muted" style="font-size:13.5px;"><span class="ltr-num">{{ a.start_time }} – {{ a.end_time }}</span> · ₪{{ a.price|int }}</div>
+        </div>
+      </div>
+      <div class="appt-actions">
+        <span class="badge badge-{{ a.status }}">{{ {'confirmed':'מאושר','completed':'הושלם','cancelled':'בוטל','no_show':'לא הגיע/ה'}[a.status] }}</span>
+        <a href="{{ url_for('account.reschedule', appointment_id=a.id) }}" class="btn btn-ghost btn-sm">שינוי מועד</a>
+        <form method="post" action="{{ url_for('account.cancel', appointment_id=a.id) }}" onsubmit="return confirm('לבטל את התור?');">
+          <button type="submit" class="btn btn-danger btn-sm">ביטול</button>
+        </form>
+      </div>
+    </div>
+    {% else %}
+    <div class="empty-state"><div class="glyph">🗓️</div>אין לך תורים קרובים כרגע.<br><a href="{{ url_for('booking.book') }}" class="btn btn-primary btn-sm" style="margin-top:14px;">קביעת תור</a></div>
+    {% endfor %}
+  </div>
+
+  {% if waiting %}
+  <h3 style="font-size:16px; margin:36px 0 14px;">רשימת המתנה</h3>
+  <div class="appt-list">
+    {% for w in waiting %}
+    <div class="appt-item">
+      <div class="appt-main">
+        <div class="date-chip">
+          <div class="d">{{ w.date[8:10] }}</div>
+          <div class="m">{{ w.date[5:7] }}/{{ w.date[0:4] }}</div>
+        </div>
+        <div>
+          <div style="font-weight:700;">{{ w.service_name }}</div>
+          <div class="muted" style="font-size:13.5px;">{% if w.slots %}יש מקום פנוי ב-<span class="ltr-num">{{ w.slots[0] }}</span>{% else %}עדיין אין מקום פנוי{% endif %}</div>
+        </div>
+      </div>
+      <div class="appt-actions">
+        {% if w.slots %}<a href="{{ url_for('booking.book', service=w.service_id, date=w.date) }}" class="btn btn-primary btn-sm">קביעת תור</a>{% endif %}
+        <form method="post" action="{{ url_for('account.leave_waitlist', entry_id=w.id) }}">
+          <button type="submit" class="btn btn-secondary btn-sm">יציאה מהרשימה</button>
+        </form>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <h3 style="font-size:16px; margin:36px 0 14px;">היסטוריה</h3>
+  <div class="appt-list">
+    {% for a in history %}
+    <div class="appt-item">
+      <div class="appt-main">
+        <div class="date-chip">
+          <div class="d">{{ a.date[8:10] }}</div>
+          <div class="m">{{ a.date[5:7] }}/{{ a.date[0:4] }}</div>
+        </div>
+        <div>
+          <div style="font-weight:700;">{{ a.service_name }}</div>
+          <div class="muted" style="font-size:13.5px;"><span class="ltr-num">{{ a.start_time }} – {{ a.end_time }}</span> · ₪{{ a.price|int }}</div>
+        </div>
+      </div>
+      <span class="badge badge-{{ a.status }}">{{ {'confirmed':'מאושר','completed':'הושלם','cancelled':'בוטל','no_show':'לא הגיע/ה'}[a.status] }}</span>
+    </div>
+    {% else %}
+    <div class="empty-state muted">אין עדיין היסטוריית תורים.</div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
