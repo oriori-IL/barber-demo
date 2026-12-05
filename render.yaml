@@ -1,11 +1,11 @@
-# One-click deploy on Render (free plan): render.com → New → Blueprint → this repo.
+# One-click deploy on Render (Starter plan: always on, no sleep): render.com → New → Blueprint → this repo.
 # Database: Supabase Postgres via DATABASE_URL (set it in Render when asked).
 # Sample data is (re)built only when the DB is empty or the sample bookings have run out.
 services:
   - type: web
     name: barber-demo
     runtime: python
-    plan: free
+    plan: starter
     region: frankfurt
     buildCommand: pip install -r requirements.txt
     startCommand: python seed_demo.py --auto && gunicorn -w 2 -b 0.0.0.0:$PORT app:app
