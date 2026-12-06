@@ -33,36 +33,145 @@
   <button class="a-btn" type="submit">סינון</button>
 </form>
 
-<div class="a-card">
-  <div class="a-table-wrap">
-    <table class="a-table">
-      <thead><tr><th>תאריך</th><th>שעה</th><th>לקוח</th><th>טלפון</th><th>שירות</th><th>מחיר</th><th>סטטוס</th><th></th></tr></thead>
-      <tbody>
-        {% for a in appointments %}
-        <tr>
-          <td>{{ a.date }}</td>
-          <td>{{ a.start_time }}</td>
-          <td><a href="{{ url_for('admin.customer_detail', customer_id=a.customer_id) }}">{{ a.customer_name }}</a></td>
-          <td class="muted">{{ a.customer_phone }}</td>
-          <td>{{ a.service_name }}</td>
-          <td>₪{{ a.price|int }}</td>
-          <td><span class="a-badge a-badge-{{ a.status }}">{{ {'confirmed':'מאושר','completed':'הושלם','cancelled':'בוטל','no_show':'לא הגיע/ה'}[a.status] }}</span></td>
-          <td>
-            <div style="display:flex; gap:6px; flex-wrap:wrap;">
-              <a href="{{ url_for('admin.appointment_detail', appointment_id=a.id) }}" class="a-btn a-btn-sm">פרטים</a>
-              {% if a.status == 'confirmed' %}
-              <form method="post" action="{{ url_for('admin.appointment_status', appointment_id=a.id, action='complete') }}"><button class="a-btn a-btn-sm a-btn-success">הושלם</button></form>
-              <form method="post" action="{{ url_for('admin.appointment_status', appointment_id=a.id, action='no-show') }}"><button class="a-btn a-btn-sm">לא הגיע</button></form>
-              <form method="post" action="{{ url_for('admin.appointment_status', appointment_id=a.id, action='cancel') }}" onsubmit="return confirm('לבטל תור זה?');"><button class="a-btn a-btn-sm a-btn-danger">ביטול</button></form>
-              {% endif %}
-            </div>
-          </td>
-        </tr>
-        {% else %}
-        <tr><td colspan="8" class="empty-hint">לא נמצאו תורים.</td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
+{% set status_he = {'confirmed':'מאושר','completed':'הושלם','cancelled':'בוטל','no_show':'לא הגיע/ה'} %}
+{% if not days %}
+<div class="a-card"><div class="empty-hint">לא נמצאו תורים.</div></div>
+{% endif %}
+
+{% for day in days %}
+<section class="appt-day {{ 'is-past' if day.is_past }}">
+  <header class="appt-day-head">
+    <h2>{{ day.label }}</h2>
+    <span class="appt-day-meta">{{ day['items']|length }} תורים · ₪{{ day.total|int }}</span>
+  </header>
+
+  <div class="appt-cards">
+    {% for a in day['items'] %}
+    <article class="appt-card status-{{ a.status }}" id="appt-{{ a.id }}">
+      <div class="appt-main">
+        <div class="appt-time">
+          <span class="t">{{ a.start_time }}</span>
+          <span class="d">{{ a.date[8:10] }}/{{ a.date[5:7] }}/{{ a.date[0:4] }}</span>
+        </div>
+        <div class="appt-info">
+          <a class="appt-name" href="{{ url_for('admin.customer_detail', customer_id=a.customer_id) }}">{{ a.customer_name }}</a>
+          <div class="appt-sub">
+            <span>{{ a.service_name }}</span>
+            {% if a.customer_phone %}<a href="tel:{{ a.customer_phone }}" class="muted" dir="ltr">{{ a.customer_phone }}</a>{% endif %}
+          </div>
+        </div>
+        <div class="appt-side">
+          <span class="appt-price">₪{{ a.price|int }}</span>
+          <span class="a-badge a-badge-{{ a.status }}">{{ status_he.get(a.status, a.status) }}</span>
+        </div>
+      </div>
+
+      <div class="appt-actions">
+        {% if a.status == 'confirmed' %}
+        <button type="button" class="a-btn a-btn-sm a-btn-primary js-resched-toggle">🕒 שינוי שעה</button>
+        <form method="post" action="{{ url_for('admin.appointment_status', appointment_id=a.id, action='complete') }}"><button class="a-btn a-btn-sm a-btn-success">✓ הושלם</button></form>
+        <form method="post" action="{{ url_for('admin.appointment_status', appointment_id=a.id, action='no-show') }}"><button class="a-btn a-btn-sm">לא הגיע</button></form>
+        <form method="post" action="{{ url_for('admin.appointment_status', appointment_id=a.id, action='cancel') }}" onsubmit="return confirm('לבטל תור זה?');"><button class="a-btn a-btn-sm a-btn-danger">ביטול</button></form>
+        {% endif %}
+        <a href="{{ url_for('admin.appointment_detail', appointment_id=a.id) }}" class="a-btn a-btn-sm">פרטים</a>
+      </div>
+
+      {% if a.status == 'confirmed' %}
+      <div class="appt-resched" hidden data-id="{{ a.id }}" data-service="{{ a.service_id }}" data-time="{{ a.start_time }}">
+        <div class="appt-resched-row">
+          <label>תאריך <input type="date" class="js-r-date" value="{{ a.date }}"></label>
+          <label>שעה <input type="time" class="js-r-time" value="{{ a.start_time }}" step="300"></label>
+          <button type="button" class="a-btn a-btn-sm a-btn-primary js-r-save">שמירה</button>
+          <button type="button" class="a-btn a-btn-sm js-resched-toggle">סגירה</button>
+        </div>
+        <div class="appt-slots js-r-slots"></div>
+        <div class="appt-resched-msg js-r-msg"></div>
+      </div>
+      {% endif %}
+    </article>
+    {% endfor %}
   </div>
-</div>
+</section>
+{% endfor %}
+
+<script>
+(function () {
+  function card(el) { return el.closest(".appt-card"); }
+
+  async function loadSlots(box) {
+    const slotsEl = box.querySelector(".js-r-slots");
+    const date = box.querySelector(".js-r-date").value;
+    slotsEl.innerHTML = "";
+    if (!date) return;
+    slotsEl.textContent = "טוען שעות פנויות…";
+    try {
+      const res = await fetch(`/api/availability?date=${date}&service_id=${box.dataset.service}`);
+      const data = await res.json();
+      slotsEl.innerHTML = "";
+      const current = box.dataset.time;
+      let slots = (data.slots || []).slice();
+      if (!data.open && !slots.length) {
+        slotsEl.innerHTML = '<span class="muted">אין שעות פנויות ביום הזה (אפשר להקליד שעה ידנית)</span>';
+        return;
+      }
+      const title = document.createElement("span");
+      title.className = "muted"; title.textContent = "שעות פנויות:";
+      slotsEl.appendChild(title);
+      slots.forEach((t) => {
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "slot-chip"; b.textContent = t;
+        if (t === box.querySelector(".js-r-time").value) b.classList.add("active");
+        b.addEventListener("click", () => {
+          box.querySelector(".js-r-time").value = t;
+          slotsEl.querySelectorAll(".slot-chip").forEach((x) => x.classList.remove("active"));
+          b.classList.add("active");
+        });
+        slotsEl.appendChild(b);
+      });
+    } catch (e) {
+      slotsEl.innerHTML = "";
+    }
+  }
+
+  document.querySelectorAll(".js-resched-toggle").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const box = card(btn).querySelector(".appt-resched");
+      box.hidden = !box.hidden;
+      if (!box.hidden) loadSlots(box);
+    });
+  });
+
+  document.querySelectorAll(".js-r-date").forEach((inp) => {
+    inp.addEventListener("change", () => loadSlots(inp.closest(".appt-resched")));
+  });
+
+  document.querySelectorAll(".js-r-save").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const box = btn.closest(".appt-resched");
+      const msg = box.querySelector(".js-r-msg");
+      const date = box.querySelector(".js-r-date").value;
+      const time = box.querySelector(".js-r-time").value;
+      if (!date || !time) { msg.textContent = "יש לבחור תאריך ושעה"; return; }
+      btn.disabled = true; msg.className = "appt-resched-msg js-r-msg"; msg.textContent = "שומר…";
+      try {
+        const res = await fetch(`/admin/api/appointments/${box.dataset.id}/move`, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ date: date, start_time: time }),
+        });
+        const data = await res.json();
+        if (data.ok) {
+          msg.classList.add("ok"); msg.textContent = "✓ התור עודכן";
+          setTimeout(() => location.reload(), 600);
+        } else {
+          msg.classList.add("err"); msg.textContent = data.error || "לא ניתן לעדכן את התור";
+          btn.disabled = false;
+        }
+      } catch (e) {
+        msg.classList.add("err"); msg.textContent = "שגיאת תקשורת, נסו שוב";
+        btn.disabled = false;
+      }
+    });
+  });
+})();
+</script>
 {% endblock %}

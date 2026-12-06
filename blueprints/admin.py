@@ -286,12 +286,35 @@ def appointments_list():
         sql += " AND (c.full_name LIKE ? OR c.phone LIKE ?)"
         params.extend([f"%{q}%", f"%{q}%"])
 
-    sql += " ORDER BY a.date DESC, a.start_time DESC LIMIT 300"
+    # Upcoming / today read best in chronological order; history (all) newest first.
+    ascending = bool(date_filter) or view in ("upcoming", "today")
+    order = "ASC" if ascending else "DESC"
+    sql += f" ORDER BY a.date {order}, a.start_time {order} LIMIT 300"
     rows = db.execute(sql, params).fetchall()
     services = db.execute("SELECT * FROM services ORDER BY sort_order, id").fetchall()
 
+    # Group appointments by day so the list reads like a diary.
+    today_str = datetime.now().strftime("%Y-%m-%d")
+    tomorrow_str = (datetime.now() + timedelta(days=1)).strftime("%Y-%m-%d")
+    days = []
+    for r in rows:
+        if not days or days[-1]["date"] != r["date"]:
+            try:
+                label = format_date_he(r["date"])
+            except ValueError:
+                label = r["date"]
+            if r["date"] == today_str:
+                label = "היום · " + label
+            elif r["date"] == tomorrow_str:
+                label = "מחר · " + label
+            days.append({"date": r["date"], "label": label, "items": [], "total": 0,
+                         "is_past": r["date"] < today_str})
+        days[-1]["items"].append(r)
+        if r["status"] in ("confirmed", "completed"):
+            days[-1]["total"] += r["price"] or 0
+
     return render_template(
-        "admin/appointments_list.html", appointments=rows, services=services,
+        "admin/appointments_list.html", appointments=rows, days=days, services=services, today=today_str,
         date_filter=date_filter, service_filter=service_filter, status_filter=status_filter,
         q=q, view=view,
     )
