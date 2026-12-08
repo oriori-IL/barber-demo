@@ -168,7 +168,8 @@ def main():
         html = re.sub(r'<iframe title="מפה".*?</iframe>', '<img src="static/art/map.svg" alt="מפה" style="width:100%;height:100%;min-height:380px;object-fit:cover;">', html, flags=re.S)
         html = html.replace('href="/static/', 'href="static/').replace('src="/static/', 'src="static/')
         routes = [
-            (r'"/admin/income[^"]*"', '"income.html"'), (r'"/admin/calendar"', '"calendar.html"'),
+            (r'"/admin/income[^"]*"', '"income.html"'), (r'"/admin/stats\?days=(\d+)"', r'"stats-\1.html"'),
+            (r'"/admin/stats"', '"stats-90.html"'), (r'"/admin/calendar"', '"calendar.html"'),
             (r'"/admin/appointments"', '"appointments.html"'), (r'"/admin/customers"', '"customers.html"'),
             (r'"/admin/services"', '"services-admin.html"'), (r'"/admin/working-hours"', '"hours.html"'),
             (r'"/admin/settings"', '"settings.html"'), (r'"/admin/waitlist"', '"waitlist.html"'),
@@ -222,7 +223,8 @@ if(s){var t=document.getElementById("nsTime"),d=document.getElementById("nsDay")
                       ("/admin/appointments", "appointments.html"), ("/admin/customers", "customers.html"),
                       ("/admin/services", "services-admin.html"), ("/admin/working-hours", "hours.html"),
                       ("/admin/settings", "settings.html"), ("/admin/waitlist", "waitlist.html"),
-                      ("/admin/gallery", "gallery.html")]:
+                      ("/admin/gallery", "gallery.html"), ("/admin/stats?days=30", "stats-30.html"),
+                      ("/admin/stats?days=90", "stats-90.html"), ("/admin/stats?days=365", "stats-365.html")]:
         save(url, name, admin=True)
     print(f"[export] static demo written to {OUT}")
 
