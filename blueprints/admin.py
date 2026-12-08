@@ -8,6 +8,7 @@ from db import get_db, execute
 from utils.security import admin_required
 from utils import availability as avail
 from utils import waitlist
+from utils import stats as stats_mod
 from utils.links import whatsapp_link, customer_whatsapp_link, to_international_il, format_date_he
 
 bp = Blueprint("admin", __name__, url_prefix="/admin")
@@ -192,6 +193,35 @@ def income_report():
         prev_month=prev_month, next_month=next_month,
         is_current_month=is_current_month, next_month_disabled=next_month_disabled,
     )
+
+
+# =============================== STATISTICS ===============================
+
+@bp.route("/stats")
+@admin_required
+def stats():
+    try:
+        days = int(request.args.get("days", 90))
+    except ValueError:
+        days = 90
+    if days not in stats_mod.PERIODS:
+        days = 90
+    data = stats_mod.build(days)
+
+    # Ready-made "we miss you" WhatsApp message for each overdue regular.
+    business = avail.get_business_settings().get("business_name", "")
+    # Hebrew prefix "ב" joins a Hebrew name directly, but needs a hyphen before Latin ("ב-Y.Y BarberShop").
+    at_business = ("ב-" if business[:1].isascii() else "ב") + business
+    book_url = url_for("booking.book", _external=True)
+    if not request.host.startswith(("localhost", "127.0.0.1")):
+        # Render's proxy talks plain http to the app; the public site is https.
+        book_url = book_url.replace("http://", "https://", 1)
+    for m in data["customers"]["missing"]:
+        first_name = (m["name"] or "").split(" ")[0]
+        msg = f"היי {first_name}! מתגעגעים אליך {at_business} 💈 מתי נתראה? אפשר לקבוע תור כאן: {book_url}"
+        m["wa"] = whatsapp_link(to_international_il(m["phone"]), msg)
+
+    return render_template("admin/stats.html", s=data, periods=stats_mod.PERIODS)
 
 
 @bp.route("/income/add-manual", methods=["POST"])

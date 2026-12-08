@@ -16,6 +16,7 @@
       <a href="{{ url_for('admin.dashboard') }}" class="{{ 'active' if request.endpoint == 'admin.dashboard' }}"><span class="icon">🏠</span>דשבורד</a>
       <a href="{{ url_for('admin.calendar_view') }}" class="{{ 'active' if request.endpoint == 'admin.calendar_view' }}"><span class="icon">🗓️</span>יומן</a>
       <a href="{{ url_for('admin.income_report') }}" class="{{ 'active' if request.endpoint == 'admin.income_report' }}"><span class="icon">💰</span>הכנסות</a>
+      <a href="{{ url_for('admin.stats') }}" class="{{ 'active' if request.endpoint == 'admin.stats' }}"><span class="icon">📊</span>סטטיסטיקה</a>
       <a href="{{ url_for('admin.appointments_list') }}" class="{{ 'active' if request.endpoint and request.endpoint.startswith('admin.appointment') }}"><span class="icon">📋</span>תורים</a>
       <a href="{{ url_for('admin.waitlist_list') }}" class="{{ 'active' if request.endpoint == 'admin.waitlist_list' }}"><span class="icon">⏳</span>רשימת המתנה</a>
       <a href="{{ url_for('admin.customers_list') }}" class="{{ 'active' if request.endpoint and request.endpoint.startswith('admin.customer') }}"><span class="icon">👥</span>לקוחות</a>

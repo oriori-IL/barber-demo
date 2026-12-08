@@ -1,0 +1,262 @@
+{% extends "admin/base.html" %}
+{% block title %}סטטיסטיקה — ניהול{% endblock %}
+{% block content %}
+<div class="admin-header">
+  <div>
+    <h1>סטטיסטיקה</h1>
+    <p>תמונת מצב של המספרה: מתי עמוס, מי חסר, ואיפה הולך כסף.</p>
+  </div>
+  <div class="st-period" role="group" aria-label="תקופה">
+    {% for d, label in periods.items() %}
+    <a href="{{ url_for('admin.stats', days=d) }}" class="{{ 'active' if s.days == d }}">{{ label }}</a>
+    {% endfor %}
+  </div>
+</div>
+
+{# ===================== this month vs last month ===================== #}
+<div class="st-section-title">📈 החודש מול החודש שעבר <span>{{ s.compare.days_compared }} הימים הראשונים בחודש, מול {{ s.compare.last_label }}</span></div>
+<div class="stat-grid st-grid">
+  {% for m in s.compare["items"] %}
+  <div class="stat-card">
+    <div class="label">{{ m.label }}</div>
+    <div class="value">{% if m.unit %}{{ m.unit }}{% endif %}{{ m.now }}</div>
+    <div class="st-delta st-{{ m.tone }}">
+      {% if m.tone == 'flat' %}● ללא שינוי
+      {% else %}{{ '▲' if m.up else '▼' }} {% if m.change is not none %}{{ m.change|abs }}%{% else %}חדש{% endif %}
+      {% endif %}
+      <span>לעומת {% if m.unit %}{{ m.unit }}{% endif %}{{ m.before }}</span>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="st-two">
+  {# ===================== heat map ===================== #}
+  <div class="a-card">
+    <h2>🔥 מפת עומס <span class="st-sub">· {{ s.period_phrase }}</span></h2>
+    {% if s.heatmap.has_data %}
+    <div class="st-heat" style="--cols: {{ s.heatmap.weekdays|length }};">
+      <div></div>
+      {% for w in ['א׳','ב׳','ג׳','ד׳','ה׳','ו׳','ש׳'] %}<div class="st-heat-day">{{ w }}</div>{% endfor %}
+      {% for row in s.heatmap.grid %}
+      <div class="st-heat-hour">{{ row.hour }}</div>
+      {% for c in row.cells %}
+      <div class="st-cell {{ 'closed' if not c.open else 'l' ~ c.level }}" data-tip="{{ c.tip }}" tabindex="0"></div>
+      {% endfor %}
+      {% endfor %}
+    </div>
+    <div class="st-heat-legend"><span>פחות</span>{% for i in range(0, 6) %}<i class="st-cell l{{ i }}"></i>{% endfor %}<span>יותר</span><i class="st-cell closed"></i><span>סגור</span></div>
+    <div class="st-insights">
+      <div>🔥 הכי עמוס: <b>{{ s.heatmap.busiest }}</b></div>
+      <div>🧊 הכי שקט: <b>{{ s.heatmap.quietest }}</b> · זמן טוב למבצע</div>
+    </div>
+    {% else %}
+    <div class="empty-hint">אין עדיין תורים בתקופה הזו.</div>
+    {% endif %}
+  </div>
+
+  {# ===================== occupancy ===================== #}
+  <div class="a-card">
+    <h2>💺 תפוסת הכיסא <span class="st-sub">· {{ s.period_phrase }}</span></h2>
+    {% if s.occupancy.overall is not none %}
+    <div class="st-hero">{{ s.occupancy.overall }}<small>%</small></div>
+    <div class="st-muted st-hero-sub">מהשעות שהמספרה פתוחה היו תפוסות בתורים ({{ s.occupancy.booked_hours }} מתוך {{ s.occupancy.open_hours }} שעות)</div>
+    <div class="st-bars">
+      {% for b in s.occupancy.bars %}
+      <div class="st-bar-col" data-tip="{{ b.tip }}" tabindex="0">
+        <div class="st-bar-track">
+          {% if loop.last %}<span class="st-bar-val" style="bottom: calc({{ [b.pct, 2]|max }}% + 3px);">{{ b.pct }}%</span>{% endif %}
+          <div class="st-bar" style="height: {{ [b.pct, 2]|max }}%;"></div>
+        </div>
+        <div class="st-bar-label">{{ b.label }}</div>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="a-hint">כל עמודה = {{ s.occupancy.unit }}. החישוב מוריד הפסקות וזמן חסום.</div>
+    {% else %}
+    <div class="empty-hint">אין ימי פעילות בתקופה הזו.</div>
+    {% endif %}
+  </div>
+</div>
+
+{# ===================== money left on the table ===================== #}
+<div class="st-section-title">💸 כסף שנשאר על השולחן <span>{{ s.period_phrase }}</span></div>
+<div class="stat-grid st-grid">
+  <div class="stat-card st-lost-total">
+    <div class="label">סה"כ הפסד פוטנציאלי</div>
+    <div class="value">₪{{ s.lost.total }}</div>
+    <div class="sub">שווי התורים שלא קרו, לפי מחיר השירות</div>
+  </div>
+  <div class="stat-card">
+    <div class="label">ביטולים</div>
+    <div class="value">₪{{ s.lost.cancelled_sum }}</div>
+    <div class="sub">{{ s.lost.cancelled_count }} תורים בוטלו</div>
+  </div>
+  <div class="stat-card">
+    <div class="label">לא הגיעו</div>
+    <div class="value">₪{{ s.lost.no_show_sum }}</div>
+    <div class="sub">{{ s.lost.no_show_count }} לקוחות לא הגיעו</div>
+  </div>
+  <div class="stat-card">
+    <div class="label">ביקוש שלא קיבל מקום</div>
+    <div class="value">₪{{ s.lost.waitlist_sum }}</div>
+    <div class="sub">{{ s.lost.waitlist_count }} בקשות ברשימת המתנה לא קיבלו תור</div>
+  </div>
+</div>
+
+{# ===================== we miss you ===================== #}
+<div class="a-card">
+  <div class="a-card-head">
+    <h2 style="margin:0;">👋 מזמן לא ראינו</h2>
+    {% if s.customers.missing_total > s.customers.missing|length %}<span class="st-muted">מוצגים {{ s.customers.missing|length }} מתוך {{ s.customers.missing_total }}</span>{% endif %}
+  </div>
+  <p class="st-muted st-explain">לקוחות קבועים שעבר להם הרבה יותר זמן מהרגיל מאז הביקור האחרון, ואין להם תור עתידי. הכפתור פותח וואטסאפ עם הודעה מוכנה.</p>
+  {% if s.customers.missing %}
+  <div class="st-missing">
+    {% for m in s.customers.missing %}
+    <div class="st-miss">
+      <a href="{{ url_for('admin.customer_detail', customer_id=m.id) }}" class="st-miss-name">{{ m.name }}</a>
+      <div class="st-miss-meta">בדרך כלל כל <b>{{ m.usual }}</b> ימים · עכשיו כבר <b class="st-bad-text">{{ m.since }}</b> ימים</div>
+      <div class="st-miss-track"><div style="width: {{ [100 / m.ratio, 100]|min|round }}%;"></div></div>
+      <a href="{{ m.wa }}" target="_blank" rel="noopener" class="a-btn a-btn-sm a-btn-whatsapp">💬 שלח הודעה</a>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-hint">אין כרגע לקוחות קבועים שנעלמו. 👌</div>
+  {% endif %}
+</div>
+
+{# ===================== customers ===================== #}
+<div class="st-section-title">👥 לקוחות</div>
+<div class="stat-grid st-grid">
+  <div class="stat-card">
+    <div class="label">לקוח חוזר בדרך כלל אחרי</div>
+    <div class="value">{% if s.customers.return_days %}{{ s.customers.return_days }} <span class="unit">ימים</span>{% else %}—{% endif %}</div>
+  </div>
+  <div class="stat-card">
+    <div class="label">לקוחות חדשים ({{ s.period_label }})</div>
+    <div class="value">{{ s.customers.new }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="label">מהחדשים חזרו לפעם שנייה</div>
+    <div class="value">{% if s.customers.came_back_pct is not none %}{{ s.customers.came_back_pct }}<span class="unit">%</span>{% else %}—{% endif %}</div>
+    <div class="sub">{{ s.customers.came_back }} מתוך {{ s.customers.new }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="label">לקוחות ותיקים שחזרו</div>
+    <div class="value">{{ s.customers.returning }}</div>
+    <div class="sub">ביקרו גם לפני התקופה</div>
+  </div>
+</div>
+
+<div class="st-two">
+  <div class="a-card">
+    <h2>👑 מלכי הכיסא</h2>
+    {% if s.customers.top %}
+    <div class="a-table-wrap">
+      <table class="a-table">
+        <thead><tr><th>#</th><th>לקוח</th><th>ביקורים</th><th>סה"כ</th><th>ביקור אחרון</th></tr></thead>
+        <tbody>
+          {% for c in s.customers.top %}
+          <tr>
+            <td>{{ ['🥇','🥈','🥉','4','5'][loop.index0] }}</td>
+            <td><a href="{{ url_for('admin.customer_detail', customer_id=c.id) }}">{{ c.name }}</a></td>
+            <td>{{ c.visits }}</td>
+            <td>₪{{ c.spend }}</td>
+            <td class="st-muted">{{ c.last }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-hint">אין עדיין ביקורים.</div>
+    {% endif %}
+  </div>
+
+  {# ===================== records ===================== #}
+  <div class="a-card">
+    <h2>🏆 שיאים ואבני דרך</h2>
+    <div class="st-records">
+      {% if s.records.best_day %}
+      <div class="st-record"><div class="st-rec-icon">💰</div><div><div class="st-muted">היום הכי רווחי אי פעם</div><b>₪{{ s.records.best_day.sum }}</b> · {{ s.records.best_day.date }} ({{ s.records.best_day.count }} תורים)</div></div>
+      {% endif %}
+      {% if s.records.busiest_week %}
+      <div class="st-record"><div class="st-rec-icon">⚡</div><div><div class="st-muted">השבוע הכי עמוס</div><b>{{ s.records.busiest_week.count }} תורים</b> · שבוע שהתחיל ב-{{ s.records.busiest_week.start }}</div></div>
+      {% endif %}
+      <div class="st-record"><div class="st-rec-icon">✂️</div><div style="flex:1;">
+        <div class="st-muted">תורים שהתקיימו עד היום</div>
+        <b>{{ s.records.total }}</b>{% if s.records.reached %} · עברת את ה-{{ s.records.reached }}! 🎉{% endif %}
+        {% if s.records.next %}
+        <div class="st-progress" data-tip="עוד {{ s.records.to_go }} תורים לתור ה-{{ s.records.next }}" tabindex="0"><div style="width: {{ s.records.progress }}%;"></div></div>
+        <div class="a-hint">עוד {{ s.records.to_go }} תורים לתור ה-{{ s.records.next }}</div>
+        {% endif %}
+      </div></div>
+    </div>
+  </div>
+</div>
+
+{# ===================== booking habits ===================== #}
+<div class="st-section-title">📅 הרגלי הזמנה <span>{{ s.period_phrase }} · {{ s.habits.total }} הזמנות</span></div>
+{% if s.habits.total %}
+<div class="st-two">
+  <div class="a-card">
+    <h2>כמה זמן מראש קובעים</h2>
+    {% for r in s.habits.lead %}
+    <div class="st-hbar" data-tip="{{ r.label }}: {{ r.count }} הזמנות" tabindex="0">
+      <div class="st-hbar-label">{{ r.label }}</div>
+      <div class="st-hbar-track"><div style="width: {{ r.pct }}%;"></div></div>
+      <div class="st-hbar-val">{{ r.pct }}%</div>
+    </div>
+    {% endfor %}
+    <div class="st-insights"><div>💡 הכי נפוץ: <b>{{ s.habits.top_lead.label }}</b> ({{ s.habits.top_lead.pct }}%)</div></div>
+  </div>
+  <div class="a-card">
+    <h2>באיזו שעה לקוחות מזמינים</h2>
+    <div class="st-hours">
+      {% for h in s.habits.hours %}
+      <div class="st-hour-col" data-tip="{{ h.tip }}" tabindex="0">
+        <div class="st-hour-track"><div class="st-bar" style="height: {{ [h.pct, 2 if h.count else 0]|max }}%;"></div></div>
+        <div class="st-hour-label">{{ h.hour if h.hour % 3 == 0 else '' }}</div>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="st-insights"><div>🌙 רוב ההזמנות נכנסות בין <b>{{ s.habits.peak_hour }}</b></div></div>
+  </div>
+</div>
+{% else %}
+<div class="a-card"><div class="empty-hint">אין עדיין הזמנות בתקופה הזו.</div></div>
+{% endif %}
+
+<div id="stTip" class="st-tip" role="status" aria-live="polite"></div>
+<script>
+  // One shared tooltip: hover on desktop, tap on phones.
+  (function () {
+    const tip = document.getElementById("stTip");
+    let pinned = null;
+    function show(el) {
+      tip.textContent = el.dataset.tip;
+      tip.style.display = "block";
+      const r = el.getBoundingClientRect();
+      const tw = tip.offsetWidth;
+      let left = r.left + r.width / 2 - tw / 2;
+      left = Math.max(8, Math.min(left, window.innerWidth - tw - 8));
+      let top = r.top - tip.offsetHeight - 8;
+      if (top < 8) top = r.bottom + 8;
+      tip.style.left = left + "px";
+      tip.style.top = top + "px";
+    }
+    function hide() { tip.style.display = "none"; pinned = null; }
+    document.querySelectorAll("[data-tip]").forEach((el) => {
+      el.addEventListener("mouseenter", () => show(el));
+      el.addEventListener("mouseleave", () => { if (pinned !== el) hide(); });
+      el.addEventListener("focus", () => show(el));
+      el.addEventListener("blur", hide);
+      el.addEventListener("click", (e) => { e.stopPropagation(); pinned = el; show(el); });
+    });
+    document.addEventListener("click", hide);
+    window.addEventListener("scroll", hide, { passive: true });
+  })();
+</script>
+{% endblock %}
