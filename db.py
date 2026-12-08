@@ -149,7 +149,7 @@ def reset_db():
         conn = connect()
         conn._conn.execute(
             "TRUNCATE waitlist, appointments, customers, services, working_hours, breaks, days_off, vacations, "
-            "blocked_times, gallery_images, business_settings, admin_users RESTART IDENTITY CASCADE")
+            "blocked_times, gallery_images, business_settings, admin_users, broadcasts RESTART IDENTITY CASCADE")
         conn.close()
     else:
         if os.path.exists(DB_PATH):

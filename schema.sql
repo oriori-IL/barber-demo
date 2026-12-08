@@ -145,3 +145,15 @@ CREATE TABLE IF NOT EXISTS gallery_images (
 );
 
 CREATE INDEX IF NOT EXISTS idx_gallery_active_order ON gallery_images(active, sort_order);
+
+-- ===================== BROADCASTS (one message sent to many customers at once) =====================
+CREATE TABLE IF NOT EXISTS broadcasts (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    message     TEXT NOT NULL,
+    audience    TEXT NOT NULL DEFAULT 'all',      -- all / recent / upcoming
+    channel     TEXT NOT NULL DEFAULT 'manual',   -- manual (wa.me one by one) / api (WhatsApp Cloud API)
+    recipients  INTEGER NOT NULL DEFAULT 0,
+    sent_ok     INTEGER NOT NULL DEFAULT 0,
+    failed      INTEGER NOT NULL DEFAULT 0,
+    created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);

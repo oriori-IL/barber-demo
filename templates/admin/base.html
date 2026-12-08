@@ -19,6 +19,7 @@
       <a href="{{ url_for('admin.appointments_list') }}" class="{{ 'active' if request.endpoint and request.endpoint.startswith('admin.appointment') }}"><span class="icon">📋</span>תורים</a>
       <a href="{{ url_for('admin.waitlist_list') }}" class="{{ 'active' if request.endpoint == 'admin.waitlist_list' }}"><span class="icon">⏳</span>רשימת המתנה</a>
       <a href="{{ url_for('admin.customers_list') }}" class="{{ 'active' if request.endpoint and request.endpoint.startswith('admin.customer') }}"><span class="icon">👥</span>לקוחות</a>
+      <a href="{{ url_for('admin.broadcast') }}" class="{{ 'active' if request.endpoint and request.endpoint.startswith('admin.broadcast') }}"><span class="icon">📣</span>הודעה לכל הלקוחות</a>
       <a href="{{ url_for('admin.services_list') }}" class="{{ 'active' if request.endpoint and request.endpoint.startswith('admin.service') }}"><span class="icon">✂️</span>שירותים</a>
       <a href="{{ url_for('admin.gallery_list') }}" class="{{ 'active' if request.endpoint and request.endpoint.startswith('admin.gallery') }}"><span class="icon">🖼️</span>גלריה</a>
       <a href="{{ url_for('admin.working_hours') }}" class="{{ 'active' if request.endpoint == 'admin.working_hours' }}"><span class="icon">🕘</span>שעות פעילות</a>

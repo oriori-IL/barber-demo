@@ -487,6 +487,139 @@ def customer_detail(customer_id):
     return render_template("admin/customer_detail.html", customer=customer, appointments=appts)
 
 
+# =============================== BROADCAST (message to all customers) ===============================
+
+BROADCAST_AUDIENCES = {
+    "all": "כל הלקוחות",
+    "recent": "לקוחות שביקרו ב-3 החודשים האחרונים",
+    "upcoming": "לקוחות עם תור עתידי",
+}
+BROADCAST_MAX_LEN = 900
+
+
+def _broadcast_customers(db):
+    """Every customer with the facts the audience filters need."""
+    today = datetime.now().strftime("%Y-%m-%d")
+    since = (datetime.now() - timedelta(days=90)).strftime("%Y-%m-%d")
+    rows = db.execute(
+        "SELECT c.id, c.full_name, c.phone, "
+        "MAX(CASE WHEN a.status <> 'cancelled' AND a.date <= ? THEN a.date END) AS last_visit, "
+        "SUM(CASE WHEN a.status = 'confirmed' AND a.date >= ? THEN 1 ELSE 0 END) AS upcoming "
+        "FROM customers c LEFT JOIN appointments a ON a.customer_id = c.id "
+        "GROUP BY c.id, c.full_name, c.phone ORDER BY c.full_name",
+        (today, today),
+    ).fetchall()
+    out = []
+    for r in rows:
+        digits = to_international_il(r["phone"])
+        if len(digits) < 11:  # no usable phone number
+            continue
+        out.append({
+            "id": r["id"],
+            "name": r["full_name"],
+            "first_name": (r["full_name"] or "").split()[0] if r["full_name"] else "",
+            "phone": r["phone"],
+            "digits": digits,
+            "recent": bool(r["last_visit"] and r["last_visit"] >= since),
+            "upcoming": bool(r["upcoming"]),
+        })
+    return out
+
+
+def _filter_audience(customers, audience):
+    if audience == "recent":
+        return [c for c in customers if c["recent"]]
+    if audience == "upcoming":
+        return [c for c in customers if c["upcoming"]]
+    return customers
+
+
+@bp.route("/broadcast")
+@admin_required
+def broadcast():
+    from utils import whatsapp_api
+    db = get_db()
+    customers = _broadcast_customers(db)
+    history = db.execute("SELECT * FROM broadcasts ORDER BY id DESC LIMIT 10").fetchall()
+    return render_template(
+        "admin/broadcast.html", customers=customers, audiences=BROADCAST_AUDIENCES,
+        counts={k: len(_filter_audience(customers, k)) for k in BROADCAST_AUDIENCES},
+        history=history, api_ok=whatsapp_api.is_configured(), max_len=BROADCAST_MAX_LEN,
+    )
+
+
+def _read_broadcast_form():
+    message = (request.form.get("message") or "").strip()[:BROADCAST_MAX_LEN]
+    audience = request.form.get("audience", "all")
+    if audience not in BROADCAST_AUDIENCES:
+        audience = "all"
+    return message, audience
+
+
+@bp.route("/broadcast/log", methods=["POST"])
+@admin_required
+def broadcast_log():
+    """Records a broadcast sent one by one from the barber's own WhatsApp (called by the page's script)."""
+    message, audience = _read_broadcast_form()
+    if not message:
+        return {"ok": False}, 400
+    sent = max(0, int(request.form.get("sent", "0") or 0))
+    total = max(sent, int(request.form.get("total", "0") or 0))
+    bid = request.form.get("broadcast_id", "")
+    if bid.isdigit():
+        execute("UPDATE broadcasts SET sent_ok = ?, recipients = ? WHERE id = ? AND channel = 'manual'",
+                (sent, total, int(bid)))
+        return {"ok": True, "id": int(bid)}
+    new_id = execute(
+        "INSERT INTO broadcasts (message, audience, channel, recipients, sent_ok, created_at) "
+        "VALUES (?, ?, 'manual', ?, ?, ?)",
+        (message, audience, total, sent, datetime.now().strftime("%Y-%m-%d %H:%M:%S")),
+    )
+    return {"ok": True, "id": new_id}
+
+
+@bp.route("/broadcast/send-api", methods=["POST"])
+@admin_required
+def broadcast_send_api():
+    """Automatic sending through the WhatsApp Cloud API, in the background
+    (hundreds of messages take longer than one web request may)."""
+    import threading
+    import db as db_module
+    from utils import whatsapp_api
+    if not whatsapp_api.is_configured():
+        flash("שליחה אוטומטית עדיין לא מחוברת. אפשר לשלוח אחד-אחד מהווצאפ שלך.", "error")
+        return redirect(url_for("admin.broadcast"))
+    message, audience = _read_broadcast_form()
+    if not message:
+        flash("צריך לכתוב הודעה.", "error")
+        return redirect(url_for("admin.broadcast"))
+    targets = _filter_audience(_broadcast_customers(get_db()), audience)
+    if not targets:
+        flash("אין לקוחות בקבוצה שבחרת.", "error")
+        return redirect(url_for("admin.broadcast"))
+    bid = execute(
+        "INSERT INTO broadcasts (message, audience, channel, recipients, created_at) VALUES (?, ?, 'api', ?, ?)",
+        (message, audience, len(targets), datetime.now().strftime("%Y-%m-%d %H:%M:%S")),
+    )
+
+    def run():
+        ok = failed = 0
+        for c in targets:
+            sent, _err = whatsapp_api.send_template(c["digits"], c["first_name"], message)
+            ok += sent
+            failed += not sent
+        conn = db_module.connect()
+        try:
+            conn.execute("UPDATE broadcasts SET sent_ok = ?, failed = ? WHERE id = ?", (ok, failed, bid))
+            conn.commit()
+        finally:
+            conn.close()
+
+    threading.Thread(target=run, daemon=True).start()
+    flash(f"ההודעה יוצאת עכשיו ל-{len(targets)} לקוחות. הסיכום יופיע בהיסטוריה למטה בעוד דקה-שתיים.", "success")
+    return redirect(url_for("admin.broadcast"))
+
+
 # =============================== SERVICES ===============================
 
 @bp.route("/services")

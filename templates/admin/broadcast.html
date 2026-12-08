@@ -1,0 +1,264 @@
+{% extends "admin/base.html" %}
+{% block title %}הודעה לכל הלקוחות — ניהול{% endblock %}
+{% block extra_head %}
+<style>
+  .bc-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+  @media (max-width: 980px) { .bc-grid { grid-template-columns: 1fr; } }
+  .bc-aud { display: flex; flex-wrap: wrap; gap: 8px; }
+  .bc-aud label { display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 999px; border: 1px solid var(--a-border); cursor: pointer; font-size: 13.5px; font-weight: 600; color: var(--a-muted); margin: 0; }
+  .bc-aud input { display: none; }
+  .bc-aud label:has(input:checked) { border-color: var(--a-accent); background: rgba(47,123,255,0.12); color: var(--a-accent-strong); }
+  .bc-aud .n { background: rgba(255,255,255,0.08); border-radius: 999px; padding: 1px 8px; font-size: 12px; }
+  .bc-presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .bc-presets button { background: none; border: 1px dashed var(--a-border); color: var(--a-muted); border-radius: 8px; padding: 6px 10px; font-size: 12.5px; cursor: pointer; }
+  .bc-presets button:hover { border-color: var(--a-accent); color: var(--a-text); }
+  .bc-textarea { min-height: 150px; resize: vertical; line-height: 1.6; font-family: inherit; }
+  .bc-meta { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 6px; }
+  .bc-phone { background: #0b141a; border-radius: 14px; padding: 18px 14px; border: 1px solid var(--a-border); }
+  .bc-bubble { background: #005c4b; color: #e9edef; border-radius: 10px 0 10px 10px; padding: 9px 12px 18px; max-width: 92%; margin-inline-start: auto; white-space: pre-wrap; word-wrap: break-word; font-size: 14px; line-height: 1.5; position: relative; min-height: 20px; }
+  .bc-bubble small { position: absolute; bottom: 3px; left: 9px; font-size: 10.5px; color: rgba(233,237,239,0.6); }
+  .bc-option { border: 1px solid var(--a-border); border-radius: var(--a-radius); padding: 16px; margin-top: 14px; }
+  .bc-option h3 { margin: 0 0 6px; font-size: 15.5px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .bc-option p { margin: 0 0 12px; color: var(--a-muted); font-size: 13.5px; line-height: 1.6; }
+  .bc-progress { height: 8px; background: rgba(255,255,255,0.06); border-radius: 99px; overflow: hidden; margin: 10px 0; }
+  .bc-progress span { display: block; height: 100%; width: 0; background: #25d366; transition: width 0.25s; }
+  .bc-list { max-height: 330px; overflow-y: auto; margin-top: 10px; border-top: 1px solid var(--a-border); }
+  .bc-row { display: flex; align-items: center; gap: 10px; padding: 8px 2px; border-bottom: 1px solid var(--a-border); font-size: 13.5px; }
+  .bc-row .who { flex: 1; min-width: 0; }
+  .bc-row .who small { color: var(--a-faint); display: inline-block; margin-right: 8px; }
+  .bc-row.done { opacity: 0.55; }
+  .bc-row.next { background: rgba(37,211,102,0.07); }
+  .bc-note { font-size: 12.5px; color: var(--a-faint); line-height: 1.6; }
+  .bc-demo { display: none; margin-top: 8px; font-size: 13px; color: #8fe0b6; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="admin-header">
+  <div>
+    <h1>📣 הודעה לכל הלקוחות</h1>
+    <p>כותבים הודעה אחת, בוחרים למי, ושולחים בווצאפ. למשל: "המספרה סגורה ביום שלישי" או "נפתחו תורים לשבוע הבא".</p>
+  </div>
+</div>
+
+<div class="bc-grid">
+  <div class="a-card">
+    <h2>1. ההודעה</h2>
+    <div class="a-field">
+      <label>למי לשלוח?</label>
+      <div class="bc-aud">
+        {% for key, label in audiences.items() %}
+        <label><input type="radio" name="audience_pick" value="{{ key }}" {{ 'checked' if loop.first }}>{{ label }} <span class="n">{{ counts[key] }}</span></label>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="a-field">
+      <label for="bcMessage">תוכן ההודעה</label>
+      <div class="bc-presets">
+        <button type="button" data-preset="היי {שם}, רק עדכון קטן: ביום ____ המספרה תהיה סגורה. אפשר לקבוע תור לימים אחרים באתר. תודה ונתראה! ✂️">🚪 יום סגור</button>
+        <button type="button" data-preset="היי {שם}! נפתחו תורים חדשים לשבוע הבא. מוזמן לקבוע באתר 👇">🗓️ נפתחו תורים</button>
+        <button type="button" data-preset="היי {שם}, שינוי קטן בשעות הפעילות: מעכשיו אנחנו פתוחים ____. נתראה!">🕘 שינוי שעות</button>
+        <button type="button" id="bcInsertName">➕ הוספת שם הלקוח</button>
+      </div>
+      <textarea id="bcMessage" class="bc-textarea" maxlength="{{ max_len }}" placeholder="היי {שם}, ..."></textarea>
+      <div class="bc-meta">
+        <span class="a-hint" style="margin:0;"><code>{שם}</code> מוחלף אוטומטית בשם הפרטי של כל לקוח.</span>
+        <span class="a-hint" style="margin:0;" id="bcCount">0/{{ max_len }}</span>
+      </div>
+    </div>
+
+    <label style="display:block; font-size:13px; font-weight:700; margin-bottom:7px; color:var(--a-muted);">תצוגה מקדימה <span id="bcPreviewName" style="font-weight:400;"></span></label>
+    <div class="bc-phone"><div class="bc-bubble"><span id="bcPreview" style="color:rgba(233,237,239,0.45);">ההודעה תופיע כאן...</span><small>12:00 ✓✓</small></div></div>
+  </div>
+
+  <div class="a-card">
+    <h2>2. שליחה</h2>
+
+    <div class="bc-option" style="margin-top:0;">
+      <h3>💬 מהווצאפ שלך, לקוח אחרי לקוח <span class="a-badge a-badge-confirmed">חינם · עובד עכשיו</span></h3>
+      <p>כל לחיצה פותחת את הווצאפ שלך עם ההודעה מוכנה ללקוח הבא. שם לוחצים "שליחה" וחוזרים לכאן. ההודעה יוצאת מהמספר הרגיל שלך, ותשובות מגיעות אליך.</p>
+      <div id="bcIdle"><button type="button" class="a-btn a-btn-whatsapp" id="bcStart" style="width:100%;" disabled>התחלת שליחה ל-<span id="bcTotal">0</span> לקוחות</button></div>
+      <div id="bcRun" hidden>
+        <div style="display:flex; justify-content:space-between; font-size:13.5px;"><span>נשלחו <b id="bcDone">0</b> מתוך <b id="bcOf">0</b></span><a href="#" id="bcStop" style="color:var(--a-faint);">סיום</a></div>
+        <div class="bc-progress"><span id="bcBar"></span></div>
+        <a href="#" target="_blank" rel="noopener" class="a-btn a-btn-whatsapp" id="bcNext" style="width:100%;">שליחה ל...</a>
+        <div class="bc-demo" id="bcDemo">באתר האמיתי הלחיצה פותחת את הווצאפ עם ההודעה מוכנה ללקוח. כאן זה סומן כנשלח לצורך ההדגמה 💬</div>
+        <div class="bc-list" id="bcList"></div>
+      </div>
+    </div>
+
+    <div class="bc-option">
+      <h3>⚡ שליחה אוטומטית בלחיצה אחת
+        {% if api_ok %}<span class="a-badge a-badge-confirmed">מחובר</span>{% else %}<span class="a-badge a-badge-cancelled">לא מחובר</span>{% endif %}
+      </h3>
+      {% if api_ok %}
+      <p>ההודעה יוצאת לכל הקבוצה דרך WhatsApp Business, בלי לפתוח את הטלפון. היא נשלחת מהמספר העסקי שחובר, לא מהמספר הפרטי שלך.</p>
+      <form method="post" action="{{ url_for('admin.broadcast_send_api') }}" id="bcApiForm">
+        <input type="hidden" name="message"><input type="hidden" name="audience">
+        <button type="submit" class="a-btn a-btn-primary" style="width:100%;" id="bcApiBtn" disabled>שליחה אוטומטית ל-<span class="bcTotal2">0</span> לקוחות</button>
+      </form>
+      {% else %}
+      <p>אפשר לחבר את האתר ל-WhatsApp Business של Meta, ואז ההודעה יוצאת לכולם בלחיצה אחת. זה עולה בערך 13 אגורות להודעה פרסומית (כ-25 ₪ ל-200 לקוחות), ודורש מספר טלפון נפרד לעסק והקמה חד-פעמית של כשעה.</p>
+      <details class="bc-note"><summary style="cursor:pointer; font-weight:700; color:var(--a-muted);">מה צריך כדי לחבר?</summary>
+        <ol style="padding-inline-start:20px; margin:8px 0 0;">
+          <li>חשבון עסקי ב-Meta ואפליקציה עם WhatsApp ב-developers.facebook.com.</li>
+          <li>מספר טלפון ייעודי שאינו פעיל בווצאפ, ותבנית הודעה מאושרת בשם <code dir="ltr">customer_update</code>, למשל: "היי {{ '{{1}}' }}, עדכון מהמספרה: {{ '{{2}}' }}".</li>
+          <li>בשרת האתר מגדירים <code dir="ltr">WHATSAPP_TOKEN</code> ו-<code dir="ltr">WHATSAPP_PHONE_NUMBER_ID</code>.</li>
+        </ol>
+      </details>
+      {% endif %}
+    </div>
+
+    <p class="bc-note" style="margin:14px 0 0;">⚖️ לפי חוק הספאם, הודעה פרסומית (מבצע, הנחה) מותר לשלוח רק ללקוחות שהסכימו לקבל אותה. עדכון שירות כמו "המספרה סגורה" הוא בסדר.</p>
+  </div>
+</div>
+
+<div class="a-card">
+  <h2>הודעות אחרונות</h2>
+  <div class="a-table-wrap">
+    <table class="a-table">
+      <thead><tr><th>תאריך</th><th>הודעה</th><th>למי</th><th>איך</th><th>נשלחו</th></tr></thead>
+      <tbody>
+        {% for b in history %}
+        <tr>
+          <td class="muted" style="white-space:nowrap;">{{ (b.created_at|string)[:16] }}</td>
+          <td style="max-width:420px; white-space:pre-wrap;">{{ b.message|truncate(140) }}</td>
+          <td class="muted">{{ audiences.get(b.audience, b.audience) }}</td>
+          <td>{{ 'מהווצאפ שלך' if b.channel == 'manual' else 'אוטומטי' }}</td>
+          <td>{{ b.sent_ok }}/{{ b.recipients }}{% if b.failed %} <span class="a-badge a-badge-cancelled">{{ b.failed }} נכשלו</span>{% endif %}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="empty-hint">עוד לא נשלחו הודעות.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function () {
+  var CUSTOMERS = {{ customers|tojson }};
+  var DEMO = {{ 'true' if demo_mode else 'false' }};
+  var LOG_URL = {{ url_for('admin.broadcast_log')|tojson }};
+  var MAX = {{ max_len }};
+  var $ = function (id) { return document.getElementById(id); };
+  var msg = $('bcMessage');
+  var queue = [], pos = 0, sent = 0, broadcastId = null, runMessage = '', runAudience = 'all';
+
+  function audience() { return document.querySelector('input[name="audience_pick"]:checked').value; }
+  function targets() {
+    var a = audience();
+    return CUSTOMERS.filter(function (c) { return a === 'all' || c[a]; });
+  }
+  function personalize(text, c) { return text.split('{שם}').join(c ? c.first_name : '').replace(/ {2,}/g, ' '); }
+  function waLink(c, text) { return 'https://wa.me/' + c.digits + '?text=' + encodeURIComponent(personalize(text, c)); }
+
+  function refresh() {
+    var t = targets(), text = msg.value;
+    $('bcCount').textContent = text.length + '/' + MAX;
+    $('bcTotal').textContent = t.length;
+    document.querySelectorAll('.bcTotal2').forEach(function (el) { el.textContent = t.length; });
+    var ready = text.trim().length > 0 && t.length > 0;
+    $('bcStart').disabled = !ready;
+    if ($('bcApiBtn')) $('bcApiBtn').disabled = !ready;
+    var sample = t[0] || CUSTOMERS[0];
+    var p = $('bcPreview');
+    if (text.trim()) { p.textContent = personalize(text, sample); p.style.color = ''; }
+    else { p.textContent = 'ההודעה תופיע כאן...'; p.style.color = 'rgba(233,237,239,0.45)'; }
+    $('bcPreviewName').textContent = sample && text.indexOf('{שם}') > -1 ? '(כפי שיראה ' + sample.name + ')' : '';
+  }
+
+  msg.addEventListener('input', refresh);
+  document.querySelectorAll('input[name="audience_pick"]').forEach(function (r) { r.addEventListener('change', refresh); });
+  document.querySelectorAll('[data-preset]').forEach(function (b) {
+    b.addEventListener('click', function () { msg.value = b.getAttribute('data-preset'); msg.focus(); refresh(); });
+  });
+  $('bcInsertName').addEventListener('click', function () {
+    var s = msg.selectionStart || 0, e = msg.selectionEnd || 0;
+    msg.value = msg.value.slice(0, s) + '{שם}' + msg.value.slice(e);
+    msg.focus(); msg.selectionStart = msg.selectionEnd = s + 4; refresh();
+  });
+
+  var logChain = Promise.resolve();
+  function log() { logChain = logChain.then(sendLog); return logChain; }
+  function sendLog() {
+    var body = new URLSearchParams({ message: runMessage, audience: runAudience, sent: sent, total: queue.length });
+    if (broadcastId) body.set('broadcast_id', broadcastId);
+    return fetch(LOG_URL, { method: 'POST', body: body, credentials: 'same-origin' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) { if (d && d.id) broadcastId = d.id; })
+      .catch(function () {});
+  }
+
+  function render() {
+    $('bcDone').textContent = sent; $('bcOf').textContent = queue.length;
+    $('bcBar').style.width = (queue.length ? (100 * sent / queue.length) : 0) + '%';
+    var next = $('bcNext');
+    while (pos < queue.length && queue[pos].done) pos++;
+    if (pos < queue.length) {
+      var c = queue[pos];
+      next.textContent = 'שליחה ל' + c.name + ' (' + (pos + 1) + '/' + queue.length + ')';
+      next.href = waLink(c, runMessage);
+      next.classList.remove('a-btn-primary');
+    } else {
+      next.textContent = '✓ ההודעה נשלחה לכולם';
+      next.removeAttribute('href');
+    }
+    var list = $('bcList'); list.innerHTML = '';
+    queue.forEach(function (c, i) {
+      var row = document.createElement('div');
+      row.className = 'bc-row' + (c.done ? ' done' : '') + (i === pos ? ' next' : '');
+      var who = document.createElement('div'); who.className = 'who';
+      who.textContent = (c.done ? '✓ ' : '') + c.name;
+      var ph = document.createElement('small'); ph.textContent = c.phone; ph.dir = 'ltr'; who.appendChild(ph);
+      row.appendChild(who);
+      if (!c.done) {
+        var a = document.createElement('a');
+        a.className = 'a-btn a-btn-sm a-btn-whatsapp'; a.textContent = 'שליחה'; a.target = '_blank'; a.rel = 'noopener';
+        a.href = waLink(c, runMessage);
+        a.addEventListener('click', function (e) { markSent(i, e); });
+        row.appendChild(a);
+      }
+      list.appendChild(row);
+    });
+  }
+
+  function markSent(i, e) {
+    if (DEMO && e) { e.preventDefault(); $('bcDemo').style.display = 'block'; }
+    if (queue[i].done) return;
+    queue[i].done = true; sent++;
+    render(); log();
+  }
+
+  $('bcStart').addEventListener('click', function () {
+    runMessage = msg.value.trim(); runAudience = audience();
+    queue = targets().map(function (c) { return Object.assign({ done: false }, c); });
+    pos = 0; sent = 0; broadcastId = null;
+    if (!queue.length || !runMessage) return;
+    msg.readOnly = true;
+    $('bcIdle').hidden = true; $('bcRun').hidden = false;
+    render(); log();
+  });
+  $('bcNext').addEventListener('click', function (e) {
+    if (pos >= queue.length) { e.preventDefault(); return; }
+    markSent(pos, e);
+  });
+  $('bcStop').addEventListener('click', function (e) {
+    e.preventDefault();
+    if (sent < queue.length && !confirm('לסיים? נשלחו ' + sent + ' מתוך ' + queue.length + '.')) return;
+    location.reload();
+  });
+
+  var apiForm = $('bcApiForm');
+  if (apiForm) apiForm.addEventListener('submit', function (e) {
+    var n = targets().length;
+    if (!confirm('לשלוח את ההודעה אוטומטית ל-' + n + ' לקוחות? אי אפשר לבטל אחרי השליחה.')) { e.preventDefault(); return; }
+    apiForm.message.value = msg.value.trim(); apiForm.audience.value = audience();
+  });
+
+  refresh();
+})();
+</script>
+{% endblock %}

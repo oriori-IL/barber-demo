@@ -172,7 +172,7 @@ def main():
             (r'"/admin/appointments"', '"appointments.html"'), (r'"/admin/customers"', '"customers.html"'),
             (r'"/admin/services"', '"services-admin.html"'), (r'"/admin/working-hours"', '"hours.html"'),
             (r'"/admin/settings"', '"settings.html"'), (r'"/admin/waitlist"', '"waitlist.html"'),
-            (r'"/admin/gallery"', '"gallery.html"'), (r'"/admin/?"', '"admin.html"'), (r'"/admin/login"', '"admin.html"'),
+            (r'"/admin/gallery"', '"gallery.html"'), (r'"/admin/broadcast"', '"broadcast.html"'), (r'"/admin/?"', '"admin.html"'), (r'"/admin/login"', '"admin.html"'),
             (r'"/book\?service=(\d+)"', r'"book.html?service=\1"'), (r'"/book"', '"book.html"'),
             (r'"/services"', '"index.html#services"'), (r'"/(#[a-z]+)"', r'"index.html\1"'), (r'"/"', '"index.html"'),
         ]
@@ -222,7 +222,7 @@ if(s){var t=document.getElementById("nsTime"),d=document.getElementById("nsDay")
                       ("/admin/appointments", "appointments.html"), ("/admin/customers", "customers.html"),
                       ("/admin/services", "services-admin.html"), ("/admin/working-hours", "hours.html"),
                       ("/admin/settings", "settings.html"), ("/admin/waitlist", "waitlist.html"),
-                      ("/admin/gallery", "gallery.html")]:
+                      ("/admin/gallery", "gallery.html"), ("/admin/broadcast", "broadcast.html")]:
         save(url, name, admin=True)
     print(f"[export] static demo written to {OUT}")
 
